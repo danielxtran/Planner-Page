@@ -5,12 +5,15 @@ export interface DragData {
   label: string
 }
 
+import type { Row } from '../storage/pages'
 import type { WidgetStarter } from '../widgets/registry'
 
 /** Edits the grid's rows and columns can ask for. LayoutGrid applies them to the saved layout. */
 export interface EditorActions {
   applyPreset: (rowId: string, widths: readonly number[]) => void
   removeRow: (rowId: string) => void
+  setRowOptions: (rowId: string, options: Pick<Row, 'spacing' | 'maxPerColumn'>) => void
+  duplicateWidget: (widgetId: string) => void
   addWidget: (columnId: string, type: string, starter: WidgetStarter) => void
   removeWidget: (widgetId: string) => void
   /** `delta` in twelfths from the drag start; null means the drag ended or was cancelled. */

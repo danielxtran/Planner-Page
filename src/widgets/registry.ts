@@ -1,4 +1,5 @@
 import { lazy, type ComponentType } from 'react'
+import { getNote, saveNote } from '../storage/notes'
 import type { WidgetInstance } from '../storage/pages'
 import { EmbedWidget } from './embed/EmbedWidget'
 import { StickyNotesWidget } from './sticky/StickyNotesWidget'
@@ -61,6 +62,12 @@ export interface WidgetDefinition {
    * Sharing one type means a block can switch look later without being recreated.
    */
   starters?: readonly WidgetStarter[]
+  /**
+   * Settings for a copy of this widget. Only needed when the settings point at
+   * stored data the copy must not share (a note, a sticky pile); the default is
+   * a plain deep copy.
+   */
+  duplicateConfig?: (config: Record<string, unknown>) => Promise<Record<string, unknown>>
 }
 
 /**
@@ -89,6 +96,13 @@ export const WIDGET_DEFINITIONS: readonly WidgetDefinition[] = [
     Component: NotesWidget,
     // The note's id is picked now, but its record is only written once you type.
     defaultConfig: () => ({ noteId: crypto.randomUUID() }),
+    // A copy gets its own note, starting with the same text.
+    duplicateConfig: async (config) => {
+      const noteId = crypto.randomUUID()
+      const note = typeof config.noteId === 'string' ? await getNote(config.noteId) : undefined
+      if (note) await saveNote(noteId, note.doc)
+      return { ...structuredClone(config), noteId }
+    },
   },
   {
     type: 'text',
@@ -134,6 +148,11 @@ export const WIDGET_DEFINITIONS: readonly WidgetDefinition[] = [
     Component: StickyNotesWidget,
     // Its own board, so two sticky widgets keep two separate piles.
     defaultConfig: () => ({ boardId: crypto.randomUUID() }),
+    // A copy is a fresh pad and pile: notes stuck aside belong to the one they were stuck on.
+    duplicateConfig: async (config) => ({
+      ...structuredClone(config),
+      boardId: crypto.randomUUID(),
+    }),
   },
   {
     type: 'calendar',
@@ -182,4 +201,13 @@ export function widgetTitle(widget: WidgetInstance): string {
   const definition = getWidgetDefinition(widget.type)
   if (!definition) return 'Unknown widget'
   return definition.titleFor?.(widget.config) ?? definition.defaultTitle
+}
+
+/** A copy of a placed widget: a new id, and settings that don't share anything they shouldn't. */
+export async function duplicateWidget(widget: WidgetInstance): Promise<WidgetInstance> {
+  const definition = getWidgetDefinition(widget.type)
+  const config = definition?.duplicateConfig
+    ? await definition.duplicateConfig(widget.config)
+    : structuredClone(widget.config)
+  return { id: crypto.randomUUID(), type: widget.type, config }
 }

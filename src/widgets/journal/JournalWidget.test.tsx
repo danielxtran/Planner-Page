@@ -66,7 +66,7 @@ describe('JournalWidget', () => {
 
   it("saves writing to today's entry", async () => {
     renderJournal()
-    const box = await screen.findByRole('textbox', { name: /Journal for/ })
+    const box = await screen.findByRole('textbox', { name: /Journal prompt answer for/ })
     const editor = (box as HTMLElement & { editor: Editor }).editor
     act(() => {
       // Written without focusing, which saves right away (see NoteEditor).

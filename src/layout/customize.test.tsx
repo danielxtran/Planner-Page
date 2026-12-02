@@ -17,10 +17,19 @@ const section = (panel: HTMLElement, name: string) => within(panel).getByRole('g
 
 describe('appearance storage', () => {
   it('starts at the defaults, saves changes, and refuses unknown values', async () => {
-    expect(await getAppearance()).toEqual({ textSize: 'md', pageWidth: 'cozy', palette: 'theme' })
+    expect(await getAppearance()).toEqual({
+      textSize: 'md',
+      pageWidth: 'cozy',
+      palette: 'theme',
+      spacing: 'cozy',
+    })
     await saveAppearance({ palette: 'sage' })
     await saveAppearance({ textSize: 'lg' })
-    expect(await getAppearance()).toEqual({ textSize: 'lg', pageWidth: 'cozy', palette: 'sage' })
+    expect(await getAppearance()).toMatchObject({
+      textSize: 'lg',
+      pageWidth: 'cozy',
+      palette: 'sage',
+    })
     expect(await db.settings.count()).toBe(1)
     await expect(saveAppearance({ palette: 'neon' as never })).rejects.toThrow('Unknown palette')
   })
@@ -31,7 +40,11 @@ describe('appearance storage', () => {
       saveAppearance({ pageWidth: 'wide' }),
       saveAppearance({ palette: 'ocean' }),
     ])
-    expect(await getAppearance()).toEqual({ textSize: 'xl', pageWidth: 'wide', palette: 'ocean' })
+    expect(await getAppearance()).toMatchObject({
+      textSize: 'xl',
+      pageWidth: 'wide',
+      palette: 'ocean',
+    })
   })
 })
 
@@ -47,7 +60,7 @@ describe('Customize panel', () => {
     expect(root().dataset.textSize).toBe('lg')
     expect(root().dataset.pageWidth).toBe('wide')
     await waitFor(async () =>
-      expect(await getAppearance()).toEqual({
+      expect(await getAppearance()).toMatchObject({
         textSize: 'lg',
         pageWidth: 'wide',
         palette: 'ocean',

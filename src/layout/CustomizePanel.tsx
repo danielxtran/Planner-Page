@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { PageWidth, TextSize } from '../storage/settings'
+import type { PageWidth, Spacing, TextSize } from '../storage/settings'
 import { PALETTE_OPTIONS } from '../theme/palettes'
 import { ChoiceButton } from '../widgets/StylePanel'
 import { useAppearanceStore } from './appearanceStore'
@@ -10,6 +10,12 @@ const TEXT_SIZE_OPTIONS: { id: TextSize; label: string; sample: string }[] = [
   { id: 'md', label: 'Normal text', sample: '0.95rem' },
   { id: 'lg', label: 'Large text', sample: '1.1rem' },
   { id: 'xl', label: 'Extra large text', sample: '1.25rem' },
+]
+
+const SPACING_OPTIONS: { id: Spacing; label: string }[] = [
+  { id: 'compact', label: 'Compact' },
+  { id: 'cozy', label: 'Cozy' },
+  { id: 'roomy', label: 'Roomy' },
 ]
 
 const WIDTH_OPTIONS: { id: PageWidth; label: string; hint: string }[] = [
@@ -23,7 +29,7 @@ const WIDTH_OPTIONS: { id: PageWidth; label: string; hint: string }[] = [
  * right away, saves, and can be undone.
  */
 export function CustomizePanel({ onClose }: { onClose: () => void }) {
-  const { textSize, pageWidth, palette, update } = useAppearanceStore()
+  const { textSize, pageWidth, palette, spacing, update } = useAppearanceStore()
 
   return (
     <div
@@ -44,6 +50,18 @@ export function CustomizePanel({ onClose }: { onClose: () => void }) {
             <span aria-hidden style={{ fontSize: o.sample }} className="font-semibold">
               Aa
             </span>
+          </ChoiceButton>
+        ))}
+      </Section>
+
+      <Section label="Spacing">
+        {SPACING_OPTIONS.map((o) => (
+          <ChoiceButton
+            key={o.id}
+            pressed={spacing === o.id}
+            onClick={() => void update({ spacing: o.id })}
+          >
+            {o.label}
           </ChoiceButton>
         ))}
       </Section>

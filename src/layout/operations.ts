@@ -85,6 +85,28 @@ export function clampResize(leftWidth: number, rightWidth: number, delta: number
   return Math.max(MIN_COLUMN_WIDTH - leftWidth, Math.min(rightWidth - MIN_COLUMN_WIDTH, delta))
 }
 
+/** Changes a row's own settings (spacing, widget limit). `undefined` clears one back to the default. */
+export function setRowOptions(
+  rows: Row[],
+  rowId: string,
+  options: Pick<Row, 'spacing' | 'maxPerColumn'>,
+): Row[] {
+  return mapRow(rows, rowId, (row) => {
+    const next: Row = { ...row, ...options }
+    // Drop cleared settings entirely, so the saved JSON stays tidy.
+    if (next.spacing === undefined) delete next.spacing
+    if (next.maxPerColumn === undefined) delete next.maxPerColumn
+    return JSON.stringify(next) === JSON.stringify(row) ? row : next
+  })
+}
+
+/** Whether a column already holds as many widgets as its row allows. */
+export function isColumnFull(rows: Row[], columnId: string): boolean {
+  const row = rows.find((r) => r.columns.some((c) => c.id === columnId))
+  const column = row?.columns.find((c) => c.id === columnId)
+  return Boolean(row?.maxPerColumn && column && column.widgets.length >= row.maxPerColumn)
+}
+
 /** Appends a widget to the bottom of a column. */
 export function addWidget(rows: Row[], columnId: string, widget: WidgetInstance): Row[] {
   return mapColumn(rows, columnId, (column) => ({

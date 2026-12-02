@@ -241,11 +241,19 @@ function NoteList({
   onClose: () => void
 }) {
   const remove = useStickyStore((s) => s.remove)
+  const toTask = useStickyStore((s) => s.toTask)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [madeTask, setMadeTask] = useState<string | null>(null)
   if (notes.length === 0) return null
   return (
     <div className="rounded-sm border border-dashed border-ink/25 bg-card/70 p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="font-hand text-2xl font-bold">All notes</h3>
+        {madeTask && (
+          <p role="status" className="min-w-0 flex-1 truncate text-sm text-ink-soft">
+            Added "{madeTask}" to your to-do list.
+          </p>
+        )}
         <button
           type="button"
           onClick={onClose}
@@ -260,15 +268,36 @@ function NoteList({
             key={note.id}
             className={`relative flex flex-col rounded-sm p-3 pr-7 shadow-[1px_2px_0_rgb(61_53_80/0.12)] ${PASTEL_BG[note.color]}`}
           >
-            <p
-              className="flex-1 text-base leading-snug wrap-anywhere whitespace-pre-wrap"
-              style={{ fontFamily: STICKY_FONT }}
-            >
-              {note.text}
-            </p>
-            <time dateTime={note.createdAt} className="mt-2 text-xs text-ink-soft">
-              {format(parseISO(note.createdAt), 'MMM d, h:mm a')}
-            </time>
+            {editingId === note.id ? (
+              <StuckNoteEditor boardId={boardId} note={note} onDone={() => setEditingId(null)} />
+            ) : (
+              // The text itself is the edit button: click (or Enter) to change it.
+              <button
+                type="button"
+                onClick={() => setEditingId(note.id)}
+                aria-label={`Edit note "${preview(note.text)}"`}
+                className="flex-1 cursor-text rounded-sm text-left text-base leading-snug wrap-anywhere whitespace-pre-wrap hover:bg-card/40"
+                style={{ fontFamily: STICKY_FONT }}
+              >
+                {note.text}
+              </button>
+            )}
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
+              <time dateTime={note.createdAt} className="text-xs text-ink-soft">
+                {format(parseISO(note.createdAt), 'MMM d, h:mm a')}
+              </time>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (await toTask(boardId, note.id)) setMadeTask(preview(note.text))
+                }}
+                aria-label={`Make "${preview(note.text)}" a task`}
+                title="Turn into a to-do task"
+                className="rounded-full border border-ink/25 bg-card/70 px-2 text-xs hover:bg-card"
+              >
+                → Task
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => void remove(boardId, note.id)}
@@ -281,6 +310,50 @@ function NoteList({
         ))}
       </ul>
     </div>
+  )
+}
+
+/** Inline editing of a stuck note: Ctrl+Enter or clicking away saves, Escape cancels. */
+function StuckNoteEditor({
+  boardId,
+  note,
+  onDone,
+}: {
+  boardId: string
+  note: StickyNote
+  onDone: () => void
+}) {
+  const editNote = useStickyStore((s) => s.editNote)
+  const [text, setText] = useState(note.text)
+  const finished = useRef(false)
+
+  function finish(save: boolean) {
+    if (finished.current) return
+    finished.current = true
+    if (save && text.trim()) void editNote(boardId, note.id, text)
+    onDone()
+  }
+
+  return (
+    <textarea
+      autoFocus
+      value={text}
+      onChange={(e) => setText(e.target.value.slice(0, MAX_STICKY_LENGTH))}
+      onBlur={() => finish(true)}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          finish(false)
+        } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault()
+          finish(true)
+        }
+      }}
+      aria-label="Edit sticky note"
+      rows={4}
+      style={{ fontFamily: STICKY_FONT }}
+      className="w-full flex-1 resize-y rounded-sm bg-card/50 p-1 text-base leading-snug focus:outline-2 focus:outline-ink/30 focus:outline-dashed"
+    />
   )
 }
 

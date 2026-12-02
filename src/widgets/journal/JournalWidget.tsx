@@ -8,7 +8,15 @@ import { useNotesStore } from '../notes/notesStore'
 import type { WidgetProps } from '../registry'
 import { WidgetCard } from '../WidgetCard'
 import { JournalCalendar } from './JournalCalendar'
-import { MOOD_META, nextPrompt, promptFor } from './journalData'
+import { ChoiceButton, OptionRow } from '../StylePanel'
+import {
+  journalStreak,
+  MOOD_META,
+  nextPrompt,
+  promptFor,
+  readSections,
+  SECTIONS,
+} from './journalData'
 import { useJournalStore } from './journalStore'
 
 const DEFAULT_TITLE = 'Journal'
@@ -30,9 +38,13 @@ export function JournalWidget({ widget, onConfigChange }: WidgetProps) {
   // null = "today", so the widget follows the date when it changes.
   const [picked, setPicked] = useState<string | null>(null)
   const [calendarOpen, setCalendarOpen] = useState(false)
+  const [optionsOpen, setOptionsOpen] = useState(false)
+  const sections = readSections(widget.config.sections)
   const date = picked && picked <= today ? picked : today
   const docKey = `journal:${date}`
+  const freeKey = `journal-free:${date}`
   const version = useNotesStore((s) => s.versions[docKey] ?? 0)
+  const freeVersion = useNotesStore((s) => s.versions[freeKey] ?? 0)
 
   useEffect(() => {
     void ensureLoaded()
@@ -42,6 +54,7 @@ export function JournalWidget({ widget, onConfigChange }: WidgetProps) {
   const prompt = entry?.prompt ?? promptFor(date)
   const shownTitle = title || DEFAULT_TITLE
   const isToday = date === today
+  const streak = journalStreak(entries, today)
 
   function go(next: string) {
     setPicked(next >= today ? null : next)
@@ -54,14 +67,31 @@ export function JournalWidget({ widget, onConfigChange }: WidgetProps) {
       onRename={(next) => onConfigChange('rename widget', { ...widget.config, title: next })}
       tape="rose"
       aside={
-        <button
-          type="button"
-          aria-expanded={calendarOpen}
-          onClick={() => setCalendarOpen((o) => !o)}
-          className="rounded-full border border-ink/25 bg-paper px-2.5 py-0.5 hover:bg-butter"
-        >
-          <span aria-hidden>📅 </span>Past entries
-        </button>
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          {streak > 0 && (
+            <span className="rounded-full bg-peach px-2 py-0.5 text-ink">
+              <span aria-hidden>🔥 </span>
+              {streak}-day streak
+            </span>
+          )}
+          <button
+            type="button"
+            aria-expanded={calendarOpen}
+            onClick={() => setCalendarOpen((o) => !o)}
+            className="rounded-full border border-ink/25 bg-paper px-2.5 py-0.5 hover:bg-butter"
+          >
+            <span aria-hidden>📅 </span>Past entries
+          </button>
+          <button
+            type="button"
+            aria-expanded={optionsOpen}
+            onClick={() => setOptionsOpen((o) => !o)}
+            aria-label="Journal options"
+            className="rounded-full border border-ink/25 bg-paper px-2 py-0.5 hover:bg-butter"
+          >
+            <span aria-hidden>⚙</span>
+          </button>
+        </div>
       }
     >
       {status !== 'ready' ? (
@@ -105,6 +135,24 @@ export function JournalWidget({ widget, onConfigChange }: WidgetProps) {
             </p>
           )}
 
+          {optionsOpen && (
+            <div className="mt-2 rounded-sm border border-dashed border-ink/25 p-2 text-sm">
+              <OptionRow label="Show">
+                {SECTIONS.map((o) => (
+                  <ChoiceButton
+                    key={o.id}
+                    pressed={sections === o.id}
+                    onClick={() =>
+                      onConfigChange('change journal pages', { ...widget.config, sections: o.id })
+                    }
+                  >
+                    {o.label}
+                  </ChoiceButton>
+                ))}
+              </OptionRow>
+            </div>
+          )}
+
           {calendarOpen && (
             <JournalCalendar
               // A new calendar per shown month: picking a day elsewhere moves it to that month.
@@ -115,18 +163,6 @@ export function JournalWidget({ widget, onConfigChange }: WidgetProps) {
               onSelect={go}
             />
           )}
-
-          <div className="mt-3 flex items-start gap-2 rounded-sm bg-butter/70 px-3 py-2">
-            <span aria-hidden>✏️</span>
-            <p className="min-w-0 flex-1 italic">{prompt}</p>
-            <button
-              type="button"
-              onClick={() => void setPrompt(date, nextPrompt(prompt))}
-              className="shrink-0 rounded-full px-2 py-0.5 text-xs text-ink-soft hover:bg-card hover:text-ink"
-            >
-              Another prompt
-            </button>
-          </div>
 
           <div role="group" aria-label="Mood" className="mt-3 flex flex-wrap items-center gap-1.5">
             <span aria-hidden className="mr-1 text-sm text-ink-soft">
@@ -151,16 +187,49 @@ export function JournalWidget({ widget, onConfigChange }: WidgetProps) {
             })}
           </div>
 
-          <div className="mt-3">
-            <NoteEditor
-              key={`${docKey}:${version}`}
-              docKey={docKey}
-              initialDoc={entry?.doc ?? EMPTY_NOTE_DOC}
-              name={`${shownTitle} for ${format(parseISO(date), 'MMMM d')}`}
-              save={(doc: NoteDoc) => saveDoc(date, doc, prompt)}
-              placeholder={isToday ? 'Write about your day…' : 'Nothing written this day yet.'}
-            />
-          </div>
+          {sections !== 'free' && (
+            <section aria-label="Prompt" className="mt-3">
+              <div className="flex items-start gap-2 rounded-sm bg-butter/70 px-3 py-2">
+                <span aria-hidden>✏️</span>
+                <p className="min-w-0 flex-1 italic">{prompt}</p>
+                <button
+                  type="button"
+                  onClick={() => void setPrompt(date, nextPrompt(prompt))}
+                  className="shrink-0 rounded-full px-2 py-0.5 text-xs text-ink-soft hover:bg-card hover:text-ink"
+                >
+                  Another prompt
+                </button>
+              </div>
+              <div className="mt-2">
+                <NoteEditor
+                  key={`${docKey}:${version}`}
+                  docKey={docKey}
+                  initialDoc={entry?.doc ?? EMPTY_NOTE_DOC}
+                  name={`${shownTitle} prompt answer for ${format(parseISO(date), 'MMMM d')}`}
+                  save={(doc: NoteDoc) => saveDoc(date, 'doc', doc, prompt)}
+                  placeholder={isToday ? 'Answer the prompt…' : 'No answer this day.'}
+                />
+              </div>
+            </section>
+          )}
+
+          {sections !== 'prompt' && (
+            <section aria-label="Free write" className="mt-4">
+              <h4 className="mb-1 font-hand text-xl font-bold">
+                <span aria-hidden>🌀 </span>Free write
+              </h4>
+              <NoteEditor
+                key={`${freeKey}:${freeVersion}`}
+                docKey={freeKey}
+                initialDoc={entry?.freeDoc ?? EMPTY_NOTE_DOC}
+                name={`${shownTitle} free write for ${format(parseISO(date), 'MMMM d')}`}
+                save={(doc: NoteDoc) => saveDoc(date, 'freeDoc', doc, prompt)}
+                placeholder={
+                  isToday ? 'Anything on your mind. No prompt, no rules…' : 'Nothing here this day.'
+                }
+              />
+            </section>
+          )}
         </>
       )}
     </WidgetCard>

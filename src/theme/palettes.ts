@@ -25,4 +25,5 @@ export const PALETTE_OPTIONS: {
   { id: 'sage', label: 'Sage', preview: ['#f3f6ee', '#cfe8d3', '#f3ecc0', '#d3e6e6', '#2f3a2f'] },
   { id: 'ocean', label: 'Ocean', preview: ['#f1f6fa', '#cbe3f5', '#cdebe5', '#dcdcf5', '#233447'] },
   { id: 'berry', label: 'Berry', preview: ['#fcf4f6', '#f7cddb', '#e8d9f3', '#fbd9cc', '#45283a'] },
+  { id: 'night', label: 'Night', preview: ['#1d1b27', '#553a33', '#2c463c', '#3f3758', '#ece8f4'] },
 ]

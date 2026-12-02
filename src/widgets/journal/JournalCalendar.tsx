@@ -10,10 +10,10 @@ import {
   startOfWeek,
 } from 'date-fns'
 import { useState } from 'react'
-import { docHasText, type JournalEntry } from '../../storage/journal'
+import { entryHasWriting, type JournalEntry } from '../../storage/journal'
 import { PASTEL_BG } from '../../theme/pastels'
 import { localDate } from '../calendar/syncWindow'
-import { MOOD_META } from './journalData'
+import { MOOD_META, moodCounts } from './journalData'
 
 interface JournalCalendarProps {
   entries: Record<string, JournalEntry>
@@ -37,7 +37,7 @@ export function JournalCalendar({ entries, selected, today, onSelect }: JournalC
   })
   const atCurrentMonth = isSameMonth(month, parseISO(today))
   const written = Object.values(entries).filter(
-    (e) => isSameMonth(parseISO(e.date), month) && (docHasText(e.doc) || e.mood),
+    (e) => isSameMonth(parseISO(e.date), month) && entryHasWriting(e),
   ).length
 
   return (
@@ -86,7 +86,7 @@ export function JournalCalendar({ entries, selected, today, onSelect }: JournalC
                 const date = localDate(day)
                 const inMonth = isSameMonth(day, month)
                 const entry = entries[date]
-                const hasEntry = Boolean(entry && (docHasText(entry.doc) || entry.mood))
+                const hasEntry = entryHasWriting(entry)
                 const mood = entry?.mood ? MOOD_META[entry.mood] : null
                 const future = date > today
                 const label = [
@@ -124,6 +124,52 @@ export function JournalCalendar({ entries, selected, today, onSelect }: JournalC
           ))}
         </tbody>
       </table>
+      <MoodChart counts={moodCounts(entries, format(month, 'yyyy-MM'))} />
+    </div>
+  )
+}
+
+/**
+ * How the month felt: one bar per mood, as long as the number of days with
+ * that mood. Each bar is labeled with its mood and count, so it reads without
+ * color; bars are one ink color, and a small dot ties each mood to the calendar.
+ * It's a real list, so screen readers get "Great: 4 days" directly.
+ */
+function MoodChart({ counts }: { counts: { mood: keyof typeof MOOD_META; count: number }[] }) {
+  const most = Math.max(...counts.map((c) => c.count))
+  if (most === 0) return null
+  return (
+    <div className="mt-3">
+      <p className="mb-1 text-xs text-ink-soft">Moods this month</p>
+      <ul aria-label="Moods this month" className="space-y-1">
+        {counts.map(({ mood, count }) => {
+          const meta = MOOD_META[mood]
+          return (
+            <li key={mood} className="flex items-center gap-2 text-xs">
+              <span className="flex w-20 shrink-0 items-center gap-1.5">
+                <span
+                  aria-hidden
+                  className={`size-2 shrink-0 rounded-full ring-1 ring-ink/40 ${PASTEL_BG[meta.color]}`}
+                />
+                <span aria-hidden>{meta.emoji}</span>
+                {meta.label}
+              </span>
+              <span aria-hidden className="h-2.5 min-w-0 flex-1">
+                {count > 0 && (
+                  <span
+                    className="block h-full rounded-r bg-ink-soft/80"
+                    style={{ width: `${(count / most) * 100}%` }}
+                  />
+                )}
+              </span>
+              <span className="w-12 shrink-0 text-right tabular-nums">
+                <span className="sr-only">: </span>
+                {count} {count === 1 ? 'day' : 'days'}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }

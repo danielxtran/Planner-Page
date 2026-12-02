@@ -205,6 +205,10 @@ function fillDefaults(name: BackupTable, row: Record<string, unknown>): Record<s
       out.categoryId ??= null
       out.dueDate ??= null
       out.tagIds ??= []
+      out.subtasks ??= []
+      break
+    case 'journalEntries':
+      out.freeDoc ??= { type: 'doc', content: [{ type: 'paragraph' }] }
       break
     case 'pages':
       out.theme ??= 'graph'

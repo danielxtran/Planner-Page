@@ -29,11 +29,13 @@ interface ColumnViewProps {
   onMeasure: (columnId: string, height: number) => void
   /** Cut the column to this many px with a "Show more" button, or null to show it all. */
   collapseTo: number | null
+  /** The row's per-column widget limit, if it has one. */
+  limit?: number
 }
 
 export function ColumnView(props: ColumnViewProps) {
   const { column, next, rowId, rowIndex, columnIndex, editing, actions, gridRef } = props
-  const { onMeasure, collapseTo } = props
+  const { onMeasure, collapseTo, limit } = props
   const label = `column ${columnIndex + 1} of row ${rowIndex + 1}`
   const data: DragData = { type: 'column', label }
   // The column itself is a drop target too, so a widget can land in an empty column.
@@ -102,13 +104,14 @@ export function ColumnView(props: ColumnViewProps) {
           className={collapsed ? 'relative overflow-clip' : undefined}
           style={collapsed ? { maxHeight: collapseTo } : undefined}
         >
-          <div ref={contentRef} className="space-y-4">
+          <div ref={contentRef} className="flex flex-col gap-(--gap-widget)">
             {column.widgets.map((widget) => (
               <WidgetFrame
                 key={widget.id}
                 widget={widget}
                 editing={editing}
                 onRemove={() => actions.removeWidget(widget.id)}
+                onDuplicate={() => actions.duplicateWidget(widget.id)}
               />
             ))}
           </div>
@@ -133,12 +136,17 @@ export function ColumnView(props: ColumnViewProps) {
           <span className="sr-only"> of {label}</span>
         </button>
       )}
-      {editing && (
-        <AddWidgetMenu
-          label={label}
-          onAdd={(type, starter) => actions.addWidget(column.id, type, starter)}
-        />
-      )}
+      {editing &&
+        (limit && column.widgets.length >= limit ? (
+          <p className="mt-2 text-center text-xs text-ink-soft">
+            Full ({limit} per column in this row)
+          </p>
+        ) : (
+          <AddWidgetMenu
+            label={label}
+            onAdd={(type, starter) => actions.addWidget(column.id, type, starter)}
+          />
+        ))}
       {editing && next && (
         <ColumnResizer
           leftWidth={column.width}

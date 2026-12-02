@@ -38,17 +38,17 @@ export const SIZES = [
 ] as const
 
 /**
- * Text colors. `ink` follows the theme; the rest are fixed, chosen dark enough
- * for 4.5:1 contrast on every background below in every theme. textStyles.test.ts
- * checks this against the real colors in theme.css, so add colors there with care.
+ * Text colors. `ink` follows the theme; the rest are CSS variables (--text-plum…)
+ * defined in theme.css, dark on light palettes and light on Night, each at 4.5:1
+ * or better on every background. textStyles.test.ts checks every palette.
  */
 export const TEXT_COLORS = [
-  { id: 'ink', label: 'Ink', css: 'var(--color-ink)', hex: null },
-  { id: 'plum', label: 'Plum', css: '#5a3a72', hex: '#5a3a72' },
-  { id: 'berry', label: 'Berry', css: '#7d2a4e', hex: '#7d2a4e' },
-  { id: 'forest', label: 'Forest', css: '#284f3d', hex: '#284f3d' },
-  { id: 'ocean', label: 'Ocean', css: '#22517a', hex: '#22517a' },
-  { id: 'rust', label: 'Rust', css: '#763817', hex: '#763817' },
+  { id: 'ink', label: 'Ink', css: 'var(--color-ink)', variable: null },
+  { id: 'plum', label: 'Plum', css: 'var(--text-plum)', variable: 'plum' },
+  { id: 'berry', label: 'Berry', css: 'var(--text-berry)', variable: 'berry' },
+  { id: 'forest', label: 'Forest', css: 'var(--text-forest)', variable: 'forest' },
+  { id: 'ocean', label: 'Ocean', css: 'var(--text-ocean)', variable: 'ocean' },
+  { id: 'rust', label: 'Rust', css: 'var(--text-rust)', variable: 'rust' },
 ] as const
 
 /** Backgrounds are theme colors, so they shift with the theme. 'none' shows the paper. */

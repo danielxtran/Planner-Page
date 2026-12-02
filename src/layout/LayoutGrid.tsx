@@ -4,7 +4,8 @@ import {
   DndContext,
   DragOverlay,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   pointerWithin,
   useSensor,
   useSensors,
@@ -29,11 +30,13 @@ import {
   applyPreset,
   findColumn,
   findWidget,
+  isColumnFull,
   moveRow,
   moveWidget,
   removeRow,
   removeWidget,
   resizeColumns,
+  setRowOptions,
 } from './operations'
 import { RowView } from './RowView'
 
@@ -41,6 +44,7 @@ interface LayoutGridProps {
   rows: Row[]
   editing: boolean
   onCommit: (label: string, next: Row[]) => void
+  onDuplicate: (widgetId: string) => Promise<void>
 }
 
 /**
@@ -48,20 +52,30 @@ interface LayoutGridProps {
  * grid shows a local `preview`; the saved layout only changes when you let go,
  * so each drag is one save and one undo step.
  */
-export function LayoutGrid({ rows, editing, onCommit }: LayoutGridProps) {
+export function LayoutGrid({ rows, editing, onCommit, onDuplicate }: LayoutGridProps) {
   const [preview, setPreview] = useState<Row[] | null>(null)
   const [dragging, setDragging] = useState<DragData | null>(null)
   const shown = preview ?? rows
 
   const sensors = useSensors(
-    // A few pixels of movement before a drag starts, so a plain click on a handle isn't a drag.
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    // Mouse: a few pixels of movement before a drag starts, so a click isn't a drag.
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    // Touch: press and hold first. Otherwise a finger landing on a handle while
+    // scrolling the page would grab the widget instead of scrolling.
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
   const actions: EditorActions = {
     applyPreset: (rowId, widths) => onCommit('change row layout', applyPreset(rows, rowId, widths)),
     removeRow: (rowId) => onCommit('remove row', removeRow(rows, rowId)),
+    setRowOptions: (rowId, options) => {
+      const row = rows.find((r) => r.id === rowId)
+      const label =
+        row?.spacing !== options.spacing ? 'change row spacing' : 'change row widget limit'
+      onCommit(label, setRowOptions(rows, rowId, options))
+    },
+    duplicateWidget: (widgetId) => void onDuplicate(widgetId),
     addWidget: (columnId, type, starter) =>
       onCommit(
         `add ${starter.label}`,
@@ -94,6 +108,8 @@ export function LayoutGrid({ rows, editing, onCommit }: LayoutGridProps) {
       const to = targetColumn(base, over)
       // Reordering within one column is animated by dnd-kit itself and applied on drop.
       if (!from || !to || from.column.id === to.id) return base
+      // A column at its row's widget limit doesn't take more.
+      if (isColumnFull(base, to.id)) return base
       const overIndex = to.widgets.findIndex((w) => w.id === over.id)
       return moveWidget(base, from.widget.id, to.id, overIndex >= 0 ? overIndex : to.widgets.length)
     })
@@ -143,7 +159,7 @@ export function LayoutGrid({ rows, editing, onCommit }: LayoutGridProps) {
       accessibility={{ announcements, screenReaderInstructions }}
     >
       <SortableContext items={shown.map((r) => r.id)} strategy={verticalListSortingStrategy}>
-        <div className="space-y-6">
+        <div className="flex flex-col gap-(--gap-row)">
           {shown.map((row, index) => (
             <RowView key={row.id} row={row} index={index} editing={editing} actions={actions} />
           ))}

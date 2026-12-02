@@ -41,6 +41,8 @@ interface TasksActions {
   remove: (task: Task) => Promise<boolean | undefined>
   /** Creates a category, or returns the existing one if the name is already taken. */
   createCategory: (name: string) => Promise<Category | undefined>
+  /** Re-reads tasks from storage, after another part of the app changed them. */
+  refresh: () => Promise<void>
   /** Creates a tag, or returns the existing one if the name is already taken. */
   createTag: (name: string) => Promise<Tag | undefined>
   /** Deletes a tag and takes it off every task, as one undo step. */
@@ -157,7 +159,9 @@ export const useTasksStore = create<TasksData & TasksActions>()((set, get) => {
       const label =
         keys.length === 1 && keys[0] === 'title'
           ? `rename "${task.title}" to "${next.title}"`
-          : `edit "${task.title}"`
+          : keys.length === 1 && keys[0] === 'subtasks'
+            ? `update steps of "${task.title}"`
+            : `edit "${task.title}"`
 
       const saved = await run(async () => {
         await updateTask(task.id, next)
@@ -184,6 +188,8 @@ export const useTasksStore = create<TasksData & TasksActions>()((set, get) => {
         }
       })
     },
+
+    refresh: () => reload(),
 
     createTag: async (name) => {
       const existing = get().tags.find((t) => sameName(t.name, name.replace(/^#+/, '')))

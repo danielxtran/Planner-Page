@@ -1,13 +1,14 @@
 import { formatDistanceToNow } from 'date-fns'
 import { useEffect, useState } from 'react'
-import { PASTEL_BG } from '../../theme/pastels'
 import type { WidgetProps } from '../registry'
 import { useTasks } from '../todo/useTasks'
 import { WidgetCard } from '../WidgetCard'
+import { AgendaItemRow } from './AgendaItemRow'
 import { buildAgenda, dayHeading } from './agenda'
 import { readCalendarConfig, type CalendarConfig } from './calendarConfig'
 import { CalendarSettings } from './CalendarSettings'
 import { useCalendarStore } from './calendarStore'
+import { WeekView } from './WeekView'
 
 const DEFAULT_TITLE = 'Calendar'
 
@@ -107,6 +108,15 @@ export function CalendarWidget({ widget, onConfigChange }: WidgetProps) {
             Connect Canvas, Google, or Outlook
           </button>
         </div>
+      ) : config.view === 'week' ? (
+        <WeekView
+          events={events}
+          sources={sources}
+          tasks={tasks}
+          sourceIds={config.sourceIds}
+          showTasks={config.showTasks}
+          now={now}
+        />
       ) : agenda.length === 0 ? (
         <p className="mt-2 font-hand text-2xl text-ink-soft">
           Nothing in the next {config.days} days.
@@ -120,47 +130,7 @@ export function CalendarWidget({ widget, onConfigChange }: WidgetProps) {
               </h3>
               <ul className="mt-1 space-y-1">
                 {day.items.map((item) => (
-                  <li key={item.key} className="flex items-start gap-2 text-sm">
-                    {item.kind === 'task' ? (
-                      <span aria-hidden className="mt-0.5 w-4 shrink-0 text-center text-ink-soft">
-                        ☐
-                      </span>
-                    ) : (
-                      <span
-                        aria-hidden
-                        className={`mt-1.5 size-2.5 shrink-0 rounded-full border border-ink/30 ${item.color ? PASTEL_BG[item.color] : ''}`}
-                      />
-                    )}
-                    {/* Narrow widget: time sits above the title. Wider than 18rem: in its own column. */}
-                    <span className="flex min-w-0 flex-1 flex-col @2xs:flex-row @2xs:gap-2">
-                      <span className="shrink-0 text-xs text-ink-soft @2xs:w-16 @2xs:text-sm">
-                        {item.time ?? (item.kind === 'task' ? 'Task' : 'All day')}
-                      </span>
-                      <span className="min-w-0 flex-1 wrap-anywhere">
-                        {item.url ? (
-                          <a
-                            href={item.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="underline decoration-dashed underline-offset-4 hover:decoration-solid"
-                          >
-                            {item.title}
-                            <span className="sr-only"> (opens in a new tab)</span>
-                          </a>
-                        ) : (
-                          item.title
-                        )}
-                        {item.overdue && (
-                          <span className="ml-1.5 rounded-full bg-rose px-1.5 text-xs">
-                            overdue
-                          </span>
-                        )}
-                        {item.location && (
-                          <span className="block text-xs text-ink-soft">{item.location}</span>
-                        )}
-                      </span>
-                    </span>
-                  </li>
+                  <AgendaItemRow key={item.key} item={item} date={day.date} />
                 ))}
               </ul>
             </li>

@@ -16,6 +16,7 @@ function task(overrides: Partial<Task>): Task {
     categoryId: null,
     dueDate: null,
     tagIds: [],
+    subtasks: [],
     createdAt: `2026-11-01T09:00:${String(counter).padStart(2, '0')}.000Z`,
     updatedAt: '2026-11-01T09:00:00.000Z',
     ...overrides,

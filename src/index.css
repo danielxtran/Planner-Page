@@ -312,3 +312,25 @@
 :root[data-page-width='wide'] {
   --page-width: 100%;
 }
+
+/*
+ * Spacing between rows, columns, and stacked widgets. Set for the whole hub
+ * (Customize > Spacing, on <html>) and optionally per row (edit mode), using
+ * the same data-spacing attribute: the nearest one wins.
+ */
+:root,
+[data-spacing='cozy'] {
+  --gap-row: 1.5rem;
+  --gap-column: 1rem;
+  --gap-widget: 1rem;
+}
+[data-spacing='compact'] {
+  --gap-row: 0.75rem;
+  --gap-column: 0.5rem;
+  --gap-widget: 0.5rem;
+}
+[data-spacing='roomy'] {
+  --gap-row: 2.25rem;
+  --gap-column: 1.75rem;
+  --gap-widget: 1.75rem;
+}

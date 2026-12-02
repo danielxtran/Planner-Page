@@ -33,7 +33,12 @@ interface AgendaInput {
   sourceIds: string[] | null
   days: number
   showTasks: boolean
+  /** The real today: it decides what counts as overdue. */
   today: Date
+  /** First day shown; defaults to today. (The week view starts on Sunday.) */
+  start?: Date
+  /** Keep days with nothing on them (the week view shows all seven). */
+  keepEmptyDays?: boolean
 }
 
 /**
@@ -42,9 +47,10 @@ interface AgendaInput {
  * agenda stays short. Pure: the same input always gives the same agenda.
  */
 export function buildAgenda(input: AgendaInput): AgendaDay[] {
-  const dates = Array.from({ length: input.days }, (_, i) => localDate(addDays(input.today, i)))
-  const first = dates[0]
+  const start = input.start ?? input.today
+  const dates = Array.from({ length: input.days }, (_, i) => localDate(addDays(start, i)))
   const last = dates[dates.length - 1]
+  const todayDate = localDate(input.today)
   const byDate = new Map<string, AgendaItem[]>(dates.map((d) => [d, []]))
   const shown = new Map(
     input.sources
@@ -73,9 +79,10 @@ export function buildAgenda(input: AgendaInput): AgendaDay[] {
   if (input.showTasks) {
     for (const task of input.tasks) {
       if (task.done || !task.dueDate || task.dueDate > last) continue
-      // Overdue tasks gather under today instead of disappearing into the past.
-      const overdue = task.dueDate < first
-      byDate.get(overdue ? first : task.dueDate)?.push({
+      // Overdue tasks gather under today instead of disappearing into the past
+      // (only when today is in view; a past or future week shows them nowhere).
+      const overdue = task.dueDate < todayDate
+      byDate.get(overdue ? todayDate : task.dueDate)?.push({
         key: `task:${task.id}`,
         kind: 'task',
         title: task.title,
@@ -96,7 +103,7 @@ export function buildAgenda(input: AgendaInput): AgendaDay[] {
         a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0,
       ),
     }))
-    .filter((day) => day.items.length > 0)
+    .filter((day) => input.keepEmptyDays || day.items.length > 0)
 }
 
 /**

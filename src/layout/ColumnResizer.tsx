@@ -83,8 +83,9 @@ export function ColumnResizer(props: ColumnResizerProps) {
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
       onKeyDown={handleKeyDown}
-      // Sits in the 1rem gap between columns. Hidden on narrow screens, where columns stack.
-      className="group absolute top-0 -right-4 z-10 hidden h-full w-4 cursor-col-resize touch-none justify-center focus-visible:outline-none md:flex"
+      // Sits in the gap between columns (whatever the spacing), at least 0.75rem wide to grab.
+      // Hidden on narrow screens, where columns stack.
+      className="group absolute top-0 right-[calc(-1*max(var(--gap-column),0.75rem))] z-10 hidden h-full w-[max(var(--gap-column),0.75rem)] cursor-col-resize touch-none justify-center focus-visible:outline-none md:flex"
     >
       <span className="h-full w-1 rounded-full bg-ink/15 group-hover:bg-ink/40 group-focus-visible:bg-ink/60" />
     </div>

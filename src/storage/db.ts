@@ -127,3 +127,28 @@ db.version(9)
 db.version(10).stores({
   settings: 'id, &[userId+kind]',
 })
+
+// v11: tasks gain subtasks, journal entries gain a second free-write page, and
+// appearance settings gain a spacing choice. Existing rows get empty/default values.
+db.version(11)
+  .stores({})
+  .upgrade(async (tx) => {
+    await tx
+      .table('tasks')
+      .toCollection()
+      .modify((task) => {
+        task.subtasks ??= []
+      })
+    await tx
+      .table('journalEntries')
+      .toCollection()
+      .modify((entry) => {
+        entry.freeDoc ??= { type: 'doc', content: [{ type: 'paragraph' }] }
+      })
+    await tx
+      .table('settings')
+      .toCollection()
+      .modify((settings) => {
+        settings.spacing ??= 'cozy'
+      })
+  })

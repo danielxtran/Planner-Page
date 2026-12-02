@@ -16,8 +16,16 @@ import {
   type Row,
   type WidgetInstance,
 } from '../storage/pages'
-import { createWidget } from '../widgets/registry'
-import { addWidget, createRow, insertWidgetAfter, updateWidgetConfig } from './operations'
+import { createWidget, duplicateWidget, widgetTitle } from '../widgets/registry'
+import { templateRows, type TemplateId } from './pageTemplates'
+import {
+  addWidget,
+  createRow,
+  findWidget,
+  insertWidgetAfter,
+  isColumnFull,
+  updateWidgetConfig,
+} from './operations'
 
 /** What the page tabs need to know about each page. */
 export interface PageTab {
@@ -47,10 +55,12 @@ interface LayoutActions {
   ) => Promise<void>
   /** Places a new widget directly below an existing one. */
   addWidgetAfter: (afterId: string, widget: WidgetInstance, label: string) => Promise<void>
+  /** Places a copy of a widget right below it. */
+  duplicateWidget: (widgetId: string) => Promise<void>
   setTheme: (theme: string) => Promise<void>
   openPage: (pageId: string) => Promise<void>
   /** Makes a new, empty page and opens it. Resolves to its id, or null if it failed. */
-  addPage: (name: string) => Promise<string | null>
+  addPage: (name: string, template?: TemplateId) => Promise<string | null>
   renamePage: (pageId: string, name: string) => Promise<void>
   removePage: (pageId: string) => Promise<void>
 }
@@ -162,6 +172,27 @@ export const useLayoutStore = create<LayoutData & LayoutActions>()((set, get) =>
     addWidgetAfter: (afterId, widget, label) =>
       get().commit(label, insertWidgetAfter(get().rows, afterId, widget)),
 
+    duplicateWidget: async (widgetId) => {
+      const found = findWidget(get().rows, widgetId)
+      if (!found) return
+      if (isColumnFull(get().rows, found.column.id)) {
+        report(
+          new Error('That column is at its widget limit. Raise the limit on its row first.'),
+          '',
+        )
+        return
+      }
+      try {
+        const copy = await duplicateWidget(found.widget)
+        await get().commit(
+          `duplicate ${widgetTitle(found.widget)}`,
+          insertWidgetAfter(get().rows, widgetId, copy),
+        )
+      } catch (e) {
+        report(e, "Couldn't duplicate the widget: ")
+      }
+    },
+
     setTheme: async (theme) => {
       const { pageId, theme: previous } = get()
       if (!pageId || theme === previous) return
@@ -192,11 +223,11 @@ export const useLayoutStore = create<LayoutData & LayoutActions>()((set, get) =>
       }
     },
 
-    addPage: async (name) => {
+    addPage: async (name, template = 'blank') => {
       useErrorStore.getState().clear()
       try {
-        // One empty full-width row, ready for widgets.
-        const page = await createPage(name, [createRow([12])])
+        // Blank is one empty full-width row; the others come ready to use.
+        const page = await createPage(name, templateRows(template))
         await show(page.id)
         useUndoStore.getState().push({
           label: `add page "${page.name}"`,

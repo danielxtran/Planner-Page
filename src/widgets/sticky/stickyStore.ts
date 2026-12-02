@@ -3,6 +3,8 @@ import { onReset } from '../../state/resetRegistry'
 import { useErrorStore } from '../../state/errorStore'
 import { useUndoStore } from '../../state/undoStore'
 import type { CategoryColor } from '../../storage/categories'
+import { addTask, removeTask } from '../../storage/tasks'
+import { useTasksStore } from '../todo/tasksStore'
 import {
   deleteStickyNote,
   getStickyBoard,
@@ -11,6 +13,7 @@ import {
   saveStickyBoard,
   stickDraftAside,
   unstickNote,
+  updateStickyNote,
   type StickyNote,
 } from '../../storage/stickies'
 
@@ -38,7 +41,16 @@ interface StickyState {
   /** Moves `text` from the pad onto a new note in the pile. */
   stickAside: (boardId: string, text: string) => Promise<boolean>
   remove: (boardId: string, noteId: string) => Promise<void>
+  /** Changes a stuck note's text. */
+  editNote: (boardId: string, noteId: string, text: string) => Promise<void>
+  /**
+   * Turns a stuck note into a to-do task (its first line is the title) and
+   * takes it off the pile, as one undo step.
+   */
+  toTask: (boardId: string, noteId: string) => Promise<boolean>
 }
+
+const NEWLINE = '\n'
 
 export const useStickyStore = create<StickyState>()((set, get) => {
   const report = (e: unknown, prefix: string) => useErrorStore.getState().report(e, prefix)
@@ -141,6 +153,52 @@ export const useStickyStore = create<StickyState>()((set, get) => {
         })
       } catch (e) {
         report(e, "Couldn't delete the sticky note: ")
+      }
+    },
+
+    editNote: async (boardId, noteId, text) => {
+      const current = get().boards[boardId]?.notes.find((n) => n.id === noteId)
+      if (!current || current.text === text.trim()) return
+      useErrorStore.getState().clear()
+      try {
+        const before = await updateStickyNote(noteId, text)
+        await reload(boardId)
+        useUndoStore.getState().push({
+          label: 'edit sticky note',
+          undo: async () => {
+            await updateStickyNote(noteId, before.text)
+            await reload(boardId)
+          },
+        })
+      } catch (e) {
+        report(e, "Couldn't save the sticky note: ")
+      }
+    },
+
+    toTask: async (boardId, noteId) => {
+      useErrorStore.getState().clear()
+      try {
+        const note = get().boards[boardId]?.notes.find((n) => n.id === noteId)
+        if (!note) return false
+        // The first line becomes the title; a long note is cut to a sensible length.
+        const title = note.text.split(NEWLINE)[0].trim().slice(0, 200) || note.text.slice(0, 200)
+        const task = await addTask(title)
+        await deleteStickyNote(noteId)
+        await reload(boardId)
+        await useTasksStore.getState().refresh()
+        useUndoStore.getState().push({
+          label: 'turn sticky note into a task',
+          undo: async () => {
+            await removeTask(task.id)
+            await restoreStickyNote(note)
+            await reload(boardId)
+            await useTasksStore.getState().refresh()
+          },
+        })
+        return true
+      } catch (e) {
+        report(e, "Couldn't make a task from the sticky note: ")
+        return false
       }
     },
   }

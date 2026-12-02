@@ -11,10 +11,11 @@ interface WidgetFrameProps {
   widget: WidgetInstance
   editing: boolean
   onRemove: () => void
+  onDuplicate: () => void
 }
 
 /** Renders one placed widget; in edit mode adds a strip with a drag handle and remove button. */
-export function WidgetFrame({ widget, editing, onRemove }: WidgetFrameProps) {
+export function WidgetFrame({ widget, editing, onRemove, onDuplicate }: WidgetFrameProps) {
   const definition = getWidgetDefinition(widget.type)
   const title = widgetTitle(widget)
   // A renamed widget goes by its name ("School widget"); otherwise by its kind ("To-do list widget").
@@ -56,6 +57,32 @@ export function WidgetFrame({ widget, editing, onRemove }: WidgetFrameProps) {
             {...listeners}
           />
           <span className="flex-1 truncate">{name}</span>
+          <button
+            type="button"
+            onClick={onDuplicate}
+            aria-label={`Duplicate ${name} widget`}
+            title="Duplicate"
+            className="grid size-7 place-items-center rounded-full text-ink-soft hover:bg-card hover:text-ink"
+          >
+            <svg aria-hidden viewBox="0 0 16 16" className="size-3.5">
+              <rect
+                x="5"
+                y="5"
+                width="8.5"
+                height="8.5"
+                rx="1.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <path
+                d="M10.5 3V2.5A1 1 0 0 0 9.5 1.5h-7a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1H3"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+            </svg>
+          </button>
           <button
             type="button"
             onClick={onRemove}

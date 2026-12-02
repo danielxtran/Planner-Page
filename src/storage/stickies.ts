@@ -118,3 +118,15 @@ export async function deleteStickyNote(id: string): Promise<StickyNote> {
 export async function restoreStickyNote(note: StickyNote): Promise<void> {
   await db.stickyNotes.put(note)
 }
+
+/** Changes a stuck note's text. Returns the note as it was, for undo. */
+export async function updateStickyNote(id: string, text: string): Promise<StickyNote> {
+  const cleaned = text.trim().slice(0, MAX_STICKY_LENGTH)
+  if (!cleaned) throw new Error('A sticky note needs some words')
+  return db.transaction('rw', db.stickyNotes, async () => {
+    const note = await db.stickyNotes.get(id)
+    if (!note || note.userId !== LOCAL_USER_ID) throw new Error(`Sticky note not found: ${id}`)
+    await db.stickyNotes.put({ ...note, text: cleaned, updatedAt: new Date().toISOString() })
+    return note
+  })
+}

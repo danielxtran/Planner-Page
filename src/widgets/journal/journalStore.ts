@@ -16,8 +16,11 @@ interface JournalState {
   /** Every entry by date ('yyyy-MM-dd'). Shared by all journal widgets: there's one journal. */
   entries: Record<string, JournalEntry>
   ensureLoaded: () => Promise<void>
-  /** Saves the day's writing. The editor makes its own undo steps, one per editing stretch. */
-  saveDoc: (date: string, doc: NoteDoc, prompt: string) => Promise<void>
+  /**
+   * Saves one of the day's two pages: the prompt answer ('doc') or the free
+   * write ('freeDoc'). The editor makes its own undo steps, one per editing stretch.
+   */
+  saveDoc: (date: string, field: 'doc' | 'freeDoc', doc: NoteDoc, prompt: string) => Promise<void>
   /** Picks (or with null, clears) the day's mood, as an undo step. */
   setMood: (date: string, mood: Mood | null, prompt: string) => Promise<void>
   /** Swaps the day's prompt, as an undo step. */
@@ -48,8 +51,8 @@ export const useJournalStore = create<JournalState>()((set, get) => {
       }
     },
 
-    saveDoc: async (date, doc, prompt) => {
-      keep(await saveJournalEntry(date, { doc }, prompt))
+    saveDoc: async (date, field, doc, prompt) => {
+      keep(await saveJournalEntry(date, { [field]: doc }, prompt))
     },
 
     setMood: async (date, mood, prompt) => {

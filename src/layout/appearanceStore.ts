@@ -29,6 +29,7 @@ const LABELS: Record<keyof Appearance, string> = {
   textSize: 'change text size',
   pageWidth: 'change page width',
   palette: 'change colors',
+  spacing: 'change spacing',
 }
 
 export const useAppearanceStore = create<AppearanceState>()((set, get) => ({
@@ -46,8 +47,8 @@ export const useAppearanceStore = create<AppearanceState>()((set, get) => ({
   },
 
   update: async (changes) => {
-    const { textSize, pageWidth, palette } = get()
-    const before: Appearance = { textSize, pageWidth, palette }
+    const { textSize, pageWidth, palette, spacing } = get()
+    const before: Appearance = { textSize, pageWidth, palette, spacing }
     const keys = (Object.keys(changes) as (keyof Appearance)[]).filter(
       (k) => changes[k] !== before[k],
     )
@@ -85,6 +86,7 @@ export function useApplyAppearance() {
   const textSize = useAppearanceStore((s) => s.textSize)
   const pageWidth = useAppearanceStore((s) => s.pageWidth)
   const palette = useAppearanceStore((s) => s.palette)
+  const spacing = useAppearanceStore((s) => s.spacing)
 
   // Also after a backup restore resets the store to 'idle', so restored settings show.
   useEffect(() => {
@@ -97,12 +99,16 @@ export function useApplyAppearance() {
     const root = document.documentElement
     root.dataset.textSize = textSize
     root.dataset.pageWidth = pageWidth
+    root.dataset.spacing = spacing
     if (palette === 'theme') delete root.dataset.palette
     else root.dataset.palette = palette
     try {
-      localStorage.setItem(APPEARANCE_CACHE_KEY, JSON.stringify({ textSize, pageWidth, palette }))
+      localStorage.setItem(
+        APPEARANCE_CACHE_KEY,
+        JSON.stringify({ textSize, pageWidth, palette, spacing }),
+      )
     } catch {
       // Only a speed-up for the next load; fine to skip.
     }
-  }, [ready, textSize, pageWidth, palette])
+  }, [ready, textSize, pageWidth, palette, spacing])
 }

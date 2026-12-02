@@ -9,22 +9,27 @@ import { LOCAL_USER_ID } from './user'
 export const TEXT_SIZES = ['sm', 'md', 'lg', 'xl'] as const
 export const PAGE_WIDTHS = ['cozy', 'wide'] as const
 /** 'theme' means "use the page theme's own colors". */
-export const PALETTES = ['theme', 'pastel', 'warm', 'sage', 'ocean', 'berry'] as const
+export const PALETTES = ['theme', 'pastel', 'warm', 'sage', 'ocean', 'berry', 'night'] as const
+/** Space between widgets and rows, for the whole hub (a row can override it). */
+export const SPACINGS = ['compact', 'cozy', 'roomy'] as const
 
 export type TextSize = (typeof TEXT_SIZES)[number]
 export type PageWidth = (typeof PAGE_WIDTHS)[number]
 export type Palette = (typeof PALETTES)[number]
+export type Spacing = (typeof SPACINGS)[number]
 
 export interface Appearance {
   textSize: TextSize
   pageWidth: PageWidth
   palette: Palette
+  spacing: Spacing
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
   textSize: 'md',
   pageWidth: 'cozy',
   palette: 'theme',
+  spacing: 'cozy',
 }
 
 /**
@@ -49,6 +54,7 @@ export function readAppearance(
     textSize: pick(raw?.textSize, TEXT_SIZES, DEFAULT_APPEARANCE.textSize),
     pageWidth: pick(raw?.pageWidth, PAGE_WIDTHS, DEFAULT_APPEARANCE.pageWidth),
     palette: pick(raw?.palette, PALETTES, DEFAULT_APPEARANCE.palette),
+    spacing: pick(raw?.spacing, SPACINGS, DEFAULT_APPEARANCE.spacing),
   }
 }
 

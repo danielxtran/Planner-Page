@@ -1,7 +1,7 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useCallback, useRef, useState } from 'react'
-import type { Row } from '../storage/pages'
+import { MAX_PER_COLUMN_LIMIT, type Row } from '../storage/pages'
 import { collapsedHeight, useColumnsSideBySide } from './columnOverflow'
 import { ColumnView } from './ColumnView'
 import { DragHandle } from './DragHandle'
@@ -45,6 +45,8 @@ export function RowView({ row, index, editing, actions }: RowViewProps) {
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
+      // A row's own spacing (if set) overrides the page's for everything inside it.
+      data-spacing={row.spacing}
       role={editing ? 'group' : undefined}
       aria-label={editing ? name : undefined}
       className={
@@ -84,6 +86,44 @@ export function RowView({ row, index, editing, actions }: RowViewProps) {
               )
             })}
           </div>
+          <label className="flex items-center gap-1 text-ink-soft">
+            Spacing
+            <select
+              value={row.spacing ?? ''}
+              onChange={(e) =>
+                actions.setRowOptions(row.id, {
+                  spacing: (e.target.value || undefined) as Row['spacing'],
+                  maxPerColumn: row.maxPerColumn,
+                })
+              }
+              className="rounded-full border border-ink/25 bg-paper px-2 py-0.5 text-ink"
+            >
+              <option value="">Same as page</option>
+              <option value="compact">Compact</option>
+              <option value="cozy">Cozy</option>
+              <option value="roomy">Roomy</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-1 text-ink-soft">
+            Per column
+            <select
+              value={row.maxPerColumn ?? ''}
+              onChange={(e) =>
+                actions.setRowOptions(row.id, {
+                  spacing: row.spacing,
+                  maxPerColumn: e.target.value ? Number(e.target.value) : undefined,
+                })
+              }
+              className="rounded-full border border-ink/25 bg-paper px-2 py-0.5 text-ink"
+            >
+              <option value="">Any number</option>
+              {Array.from({ length: MAX_PER_COLUMN_LIMIT }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  {n} {n === 1 ? 'widget' : 'widgets'}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             onClick={() => actions.removeRow(row.id)}
@@ -94,7 +134,7 @@ export function RowView({ row, index, editing, actions }: RowViewProps) {
           </button>
         </div>
       )}
-      <div ref={gridRef} className="grid grid-cols-12 gap-4">
+      <div ref={gridRef} className="grid grid-cols-12 gap-(--gap-column)">
         {row.columns.map((column, columnIndex) => (
           <ColumnView
             key={column.id}
@@ -107,6 +147,7 @@ export function RowView({ row, index, editing, actions }: RowViewProps) {
             actions={actions}
             gridRef={gridRef}
             onMeasure={measure}
+            limit={row.maxPerColumn}
             // No cutting while rearranging (you need to see everything) or on
             // phones, where columns stack and there's no row to even out.
             collapseTo={editing || !sideBySide ? null : collapsedHeight(current, column.id)}

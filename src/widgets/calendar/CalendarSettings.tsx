@@ -3,7 +3,7 @@ import { useId, useState, type FormEvent } from 'react'
 import type { CalendarSource } from '../../storage/calendars'
 import { PASTEL_BG } from '../../theme/pastels'
 import { ChoiceButton, OptionRow, StylePanel } from '../StylePanel'
-import { DAY_CHOICES, type CalendarConfig } from './calendarConfig'
+import { DAY_CHOICES, VIEWS, type CalendarConfig } from './calendarConfig'
 import { useCalendarStore } from './calendarStore'
 import { googleClientId } from './google'
 import { microsoftClientId } from './outlook'
@@ -117,6 +117,18 @@ export function CalendarSettings({ config, onChange, onClose }: CalendarSettings
           Google and Outlook need a free app ID first. The steps are in docs/calendar-setup.md.
         </p>
       )}
+
+      <OptionRow label="View">
+        {VIEWS.map((v) => (
+          <ChoiceButton
+            key={v.id}
+            pressed={config.view === v.id}
+            onClick={() => onChange('change calendar view', { view: v.id })}
+          >
+            {v.label}
+          </ChoiceButton>
+        ))}
+      </OptionRow>
 
       <OptionRow label="Show">
         {DAY_CHOICES.map((days) => (

@@ -1,4 +1,5 @@
 import { db } from './db'
+import { SPACINGS, type Spacing } from './settings'
 import { LOCAL_USER_ID } from './user'
 
 /** Columns per row. Column widths are whole twelfths and each row's widths add up to this. */
@@ -26,7 +27,14 @@ export interface Column {
 export interface Row {
   id: string
   columns: Column[]
+  /** This row's spacing, overriding the hub-wide setting. Missing = use the hub's. */
+  spacing?: Spacing
+  /** At most this many widgets stacked in each column of the row. Missing = no limit. */
+  maxPerColumn?: number
 }
+
+/** Highest per-column widget limit you can set on a row. */
+export const MAX_PER_COLUMN_LIMIT = 6
 
 /** Theme for pages created before themes existed, and for brand-new pages. */
 export const DEFAULT_PAGE_THEME = 'graph'
@@ -166,6 +174,17 @@ export function assertValidRows(rows: Row[]) {
 
   for (const row of rows) {
     claim(row.id, 'row')
+    if (row.spacing !== undefined && !SPACINGS.includes(row.spacing)) {
+      throw new Error(`Row ${row.id} has an unknown spacing: ${String(row.spacing)}`)
+    }
+    if (
+      row.maxPerColumn !== undefined &&
+      (!Number.isInteger(row.maxPerColumn) ||
+        row.maxPerColumn < 1 ||
+        row.maxPerColumn > MAX_PER_COLUMN_LIMIT)
+    ) {
+      throw new Error(`Row ${row.id} widget limit must be 1-${MAX_PER_COLUMN_LIMIT}`)
+    }
     if (!Array.isArray(row.columns) || row.columns.length === 0) {
       throw new Error(`Row ${row.id} has no columns`)
     }

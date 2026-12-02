@@ -7,6 +7,15 @@ export const PRIORITIES: readonly Priority[] = [1, 2, 3, 4]
 /** New tasks start at the lowest priority, so only the ones you flag stand out. */
 export const DEFAULT_PRIORITY: Priority = 4
 
+/** A small step inside a task, for breaking a big assignment into doable pieces. */
+export interface Subtask {
+  id: string
+  title: string
+  done: boolean
+}
+
+export const MAX_SUBTASKS = 50
+
 export interface Task {
   id: string
   userId: string
@@ -22,13 +31,15 @@ export interface Task {
   dueDate: string | null
   /** Any number of custom tags (ids from the tags table), in the order they were added. */
   tagIds: string[]
+  /** Steps inside the task, in order. Kept on the task itself: they only ever belong to it. */
+  subtasks: Subtask[]
   /** ISO 8601 timestamps: sortable as strings and readable in JSON backups. */
   createdAt: string
   updatedAt: string
 }
 
 export type TaskDetails = Partial<Pick<Task, 'priority' | 'categoryId' | 'dueDate' | 'tagIds'>>
-export type TaskChanges = Partial<Pick<Task, 'title' | 'done'>> & TaskDetails
+export type TaskChanges = Partial<Pick<Task, 'title' | 'done' | 'subtasks'>> & TaskDetails
 
 /** All of the current user's tasks, oldest first. */
 export async function listTasks(): Promise<Task[]> {
@@ -46,6 +57,7 @@ export async function addTask(title: string, details: TaskDetails = {}): Promise
     categoryId: details.categoryId ?? null,
     dueDate: details.dueDate ?? null,
     tagIds: details.tagIds ?? [],
+    subtasks: [],
     createdAt: now,
     updatedAt: now,
   }
@@ -66,6 +78,7 @@ export async function updateTask(id: string, changes: TaskChanges): Promise<Task
   )
   if (cleaned.title !== undefined) cleaned.title = cleanTitle(cleaned.title)
   validateDetails(cleaned)
+  if (cleaned.subtasks !== undefined) cleaned.subtasks = cleanSubtasks(cleaned.subtasks)
 
   // A transaction makes the read-then-write atomic, so two quick edits can't
   // interleave and lose one of the changes.
@@ -102,6 +115,20 @@ export async function restoreTask(task: Task): Promise<void> {
       categoryId: categoryGone ? null : task.categoryId,
       tagIds: task.tagIds.filter((_, i) => tags[i]),
     })
+  })
+}
+
+function cleanSubtasks(subtasks: Subtask[]): Subtask[] {
+  if (!Array.isArray(subtasks)) throw new Error('Subtasks must be a list')
+  if (subtasks.length > MAX_SUBTASKS) throw new Error(`A task can have up to ${MAX_SUBTASKS} steps`)
+  const ids = new Set<string>()
+  return subtasks.map((s) => {
+    if (typeof s?.id !== 'string' || !s.id || ids.has(s.id))
+      throw new Error('Each step needs its own id')
+    ids.add(s.id)
+    const title = typeof s.title === 'string' ? s.title.trim().slice(0, 200) : ''
+    if (!title) throw new Error('A step needs a name')
+    return { id: s.id, title, done: Boolean(s.done) }
   })
 }
 

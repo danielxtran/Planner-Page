@@ -16,7 +16,7 @@ export function DragHandle({ label, ref, ...rest }: DragHandleProps) {
       type="button"
       aria-label={label}
       // touch-none stops a finger drag from scrolling the page instead of moving the item.
-      className="grid size-7 shrink-0 cursor-grab touch-none place-items-center rounded-sm text-ink-soft hover:bg-card hover:text-ink active:cursor-grabbing"
+      className="grid size-7 shrink-0 cursor-grab touch-manipulation place-items-center rounded-sm text-ink-soft hover:bg-card hover:text-ink active:cursor-grabbing"
       {...rest}
     >
       <svg aria-hidden viewBox="0 0 10 16" className="h-4 w-2.5 fill-current">

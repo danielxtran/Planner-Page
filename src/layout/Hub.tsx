@@ -46,8 +46,8 @@ export function Hub() {
 
   return (
     <>
-      {/* A new page is empty, so it opens straight into editing. */}
-      <PageTabs onPageAdded={() => setEditing(true)} />
+      {/* A blank new page opens straight into editing; a template opens ready to use. */}
+      <PageTabs onPageAdded={(blank) => setEditing(blank)} />
       <HubToolbar editing={editing} onToggleEditing={() => setEditing((e) => !e)} />
 
       {editing && (
@@ -71,6 +71,7 @@ export function Hub() {
             rows={rows}
             editing={editing}
             onCommit={(label, next) => void commit(label, next)}
+            onDuplicate={(id) => useLayoutStore.getState().duplicateWidget(id)}
           />
         ))}
 

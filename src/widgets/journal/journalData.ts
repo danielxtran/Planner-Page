@@ -1,5 +1,7 @@
 import type { CategoryColor } from '../../storage/categories'
-import type { Mood } from '../../storage/journal'
+import { addDays, parseISO } from 'date-fns'
+import { entryHasWriting, MOODS, type JournalEntry, type Mood } from '../../storage/journal'
+import { localDate } from '../calendar/syncWindow'
 
 /** Gentle, short prompts: easy to answer in a sentence on a tired day. */
 export const PROMPTS = [
@@ -55,4 +57,45 @@ export const MOOD_META: Record<Mood, { emoji: string; label: string; color: Cate
   okay: { emoji: '😐', label: 'Okay', color: 'butter' },
   low: { emoji: '😔', label: 'Low', color: 'lavender' },
   rough: { emoji: '😣', label: 'Rough', color: 'rose' },
+}
+
+/**
+ * How many days in a row have an entry (words or a mood), counting back from
+ * today. If today isn't written yet, it counts back from yesterday, so the
+ * streak doesn't read 0 every morning before you've had a chance to write.
+ */
+export function journalStreak(entries: Record<string, JournalEntry>, today: string): number {
+  let day = entryHasWriting(entries[today]) ? today : localDate(addDays(parseISO(today), -1))
+  let count = 0
+  while (entryHasWriting(entries[day])) {
+    count++
+    day = localDate(addDays(parseISO(day), -1))
+  }
+  return count
+}
+
+/** How many days had each mood in one month ('yyyy-MM'), in MOODS order. */
+export function moodCounts(
+  entries: Record<string, JournalEntry>,
+  month: string,
+): { mood: Mood; count: number }[] {
+  const counts = new Map<Mood, number>(MOODS.map((m) => [m, 0]))
+  for (const entry of Object.values(entries)) {
+    if (entry.mood && entry.date.startsWith(month)) {
+      counts.set(entry.mood, (counts.get(entry.mood) ?? 0) + 1)
+    }
+  }
+  return MOODS.map((mood) => ({ mood, count: counts.get(mood) ?? 0 }))
+}
+
+/** Which writing spaces a journal widget shows. */
+export const SECTIONS = [
+  { id: 'both', label: 'Prompt + free write' },
+  { id: 'prompt', label: 'Prompt only' },
+  { id: 'free', label: 'Free write only' },
+] as const
+export type SectionsId = (typeof SECTIONS)[number]['id']
+
+export function readSections(value: unknown): SectionsId {
+  return SECTIONS.some((s) => s.id === value) ? (value as SectionsId) : 'both'
 }

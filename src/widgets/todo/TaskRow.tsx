@@ -5,6 +5,7 @@ import type { Task, TaskChanges } from '../../storage/tasks'
 import { PASTEL_BG } from '../../theme/pastels'
 import { describeDue, type DueTone } from './dates'
 import { PRIORITY_META } from './priority'
+import { SubtaskList } from './SubtaskList'
 import { TaskDetailsFields, type DetailsDraft } from './TaskDetailsFields'
 
 interface TaskRowProps {
@@ -40,6 +41,7 @@ const pickDetails = (task: Task): DetailsDraft => ({
 export function TaskRow(props: TaskRowProps) {
   const { task, category, categories, today, popping, onToggle, onSave, onRemove } = props
   const [editing, setEditing] = useState(false)
+  const [stepsOpen, setStepsOpen] = useState(false)
   const [titleDraft, setTitleDraft] = useState(task.title)
   const [details, setDetails] = useState<DetailsDraft>(() => pickDetails(task))
   // Several things can end an edit at once (Enter, then the form unmounting
@@ -159,7 +161,9 @@ export function TaskRow(props: TaskRowProps) {
   const priority = PRIORITY_META[task.priority]
   const tagById = new Map(props.tags.map((t) => [t.id, t]))
   const taskTags = task.tagIds.map((id) => tagById.get(id)).filter((t): t is Tag => t !== undefined)
-  const showMeta = task.priority < 4 || category || due || taskTags.length > 0
+  const steps = task.subtasks ?? []
+  const stepsDone = steps.filter((s) => s.done).length
+  const showMeta = task.priority < 4 || category || due || taskTags.length > 0 || steps.length > 0
   // One plain sentence for screen readers. Reading the chips directly would run
   // them together ("SchoolDueTomorrow"): inline elements get no spaces between them.
   const description = [
@@ -167,12 +171,14 @@ export function TaskRow(props: TaskRowProps) {
     category?.name,
     due && (due.tone === 'overdue' ? `overdue, was due ${due.full}` : `due ${due.text}`),
     taskTags.length > 0 && `tagged ${taskTags.map((t) => t.name).join(', ')}`,
+    steps.length > 0 && `${stepsDone} of ${steps.length} steps done`,
   ]
     .filter(Boolean)
     .join(', ')
 
   return (
-    <li className="group flex items-center gap-3 border-b border-dashed border-ink/15 py-2 last:border-b-0">
+    // flex-wrap: the steps list (when open) wraps onto its own full-width line below.
+    <li className="group flex flex-wrap items-center gap-x-3 border-b border-dashed border-ink/15 py-2 last:border-b-0">
       <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
         {/* `task-check` lets the bullet-journal theme swap the circle for a • / × bullet. */}
         <span className="task-check relative grid shrink-0 place-items-center">
@@ -241,6 +247,11 @@ export function TaskRow(props: TaskRowProps) {
                   {due.text}
                 </time>
               )}
+              {steps.length > 0 && (
+                <span className="rounded-full border border-ink/25 px-2 py-0.5">
+                  ☑ {stepsDone}/{steps.length}
+                </span>
+              )}
               {taskTags.map((tag) => (
                 <span
                   key={tag.id}
@@ -255,6 +266,24 @@ export function TaskRow(props: TaskRowProps) {
       </label>
       {/* Hidden until hover/focus on mouse devices; always visible on touch screens. */}
       <div className="flex shrink-0 items-center gap-0.5 group-focus-within:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100">
+        <button
+          type="button"
+          onClick={() => setStepsOpen((o) => !o)}
+          aria-expanded={stepsOpen}
+          aria-label={`Steps for "${task.title}"`}
+          title="Steps"
+          className={`grid size-7 place-items-center rounded-full hover:bg-butter hover:text-ink ${stepsOpen ? 'bg-lavender text-ink' : 'text-ink-soft'}`}
+        >
+          <svg aria-hidden viewBox="0 0 16 16" className="size-3.5">
+            <path
+              d="M2 4h1.5M2 8h1.5M2 12h1.5M6 4h8M6 8h8M6 12h8"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
         <button
           ref={editButton}
           type="button"
@@ -281,6 +310,13 @@ export function TaskRow(props: TaskRowProps) {
           ×
         </button>
       </div>
+      {stepsOpen && (
+        <SubtaskList
+          taskTitle={task.title}
+          subtasks={steps}
+          onChange={(subtasks) => onSave({ subtasks })}
+        />
+      )}
     </li>
   )
 }

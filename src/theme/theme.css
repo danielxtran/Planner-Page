@@ -49,6 +49,16 @@
 
 /* Card look, as plain variables (not @theme: they aren't Tailwind colors). */
 :root {
+  /*
+   * Text-block accent colors (Style > Text color). Dark enough for 4.5:1 on
+   * every light background; the Night palette swaps in light versions.
+   */
+  --text-plum: #5a3a72;
+  --text-berry: #7d2a4e;
+  --text-forest: #284f3d;
+  --text-ocean: #22517a;
+  --text-rust: #763817;
+
   --card-shadow: 2px 3px 0 rgb(61 53 80 / 0.12);
   --card-border: transparent;
 }
@@ -151,4 +161,30 @@
   --color-butter: #fbf0c2;
   --color-sky: #d6e5f5;
   --color-rose: #f7cddb;
+}
+
+/*
+ * Night: a dark palette. Pastels become deep, muted versions so light ink
+ * stays readable on them. color-scheme tells the browser to draw its own parts
+ * (date pickers, scrollbars, checkboxes) dark too.
+ */
+:root[data-palette='night'] {
+  color-scheme: dark;
+  --color-paper: #1d1b27;
+  --color-card: #272434;
+  --color-ink: #ece8f4;
+  --color-ink-soft: #c2bbd2;
+  --color-grid-line: #2f2c3d;
+  --color-peach: #553a33;
+  --color-mint: #2c463c;
+  --color-lavender: #3f3758;
+  --color-butter: #4d4529;
+  --color-sky: #2a3f53;
+  --color-rose: #522f42;
+  --text-plum: #d9bdf2;
+  --text-berry: #f5b3cd;
+  --text-forest: #a6dcbc;
+  --text-ocean: #a7d0f2;
+  --text-rust: #f2bb98;
+  --card-shadow: 2px 3px 0 rgb(0 0 0 / 0.35);
 }

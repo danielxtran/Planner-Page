@@ -12,6 +12,7 @@ import { initialCalendarState, useCalendarStore } from '../widgets/calendar/cale
 import { initialJournalState, useJournalStore } from '../widgets/journal/journalStore'
 import { useAppearanceStore } from '../layout/appearanceStore'
 import { useNotesStore } from '../widgets/notes/notesStore'
+import { useFocusStore } from '../widgets/todo/focus/focusStore'
 import { useStickyStore } from '../widgets/sticky/stickyStore'
 import { initialTasksState, useTasksStore } from '../widgets/todo/tasksStore'
 
@@ -36,7 +37,7 @@ beforeEach(async () => {
   // (Server tests run in plain Node, which may have no localStorage.)
   if (typeof localStorage !== 'undefined') localStorage.clear()
   if (typeof document !== 'undefined') {
-    for (const key of ['textSize', 'pageWidth', 'palette']) {
+    for (const key of ['textSize', 'pageWidth', 'palette', 'spacing']) {
       delete document.documentElement.dataset[key]
     }
   }
@@ -49,11 +50,13 @@ beforeEach(async () => {
   useCalendarStore.setState(initialCalendarState)
   useStickyStore.setState({ boards: {} })
   useJournalStore.setState(initialJournalState)
+  useFocusStore.setState({ open: false })
   useAppearanceStore.setState({
     status: 'idle',
     textSize: 'md',
     pageWidth: 'cozy',
     palette: 'theme',
+    spacing: 'cozy',
   })
 })
 

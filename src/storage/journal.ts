@@ -15,7 +15,10 @@ export interface JournalEntry {
   userId: string
   /** 'yyyy-MM-dd', the day the entry is for (in the writer's own time zone). */
   date: string
+  /** The answer to the day's prompt. */
   doc: NoteDoc
+  /** A second, free page for the same day: anything on your mind, no prompt needed. */
+  freeDoc: NoteDoc
   mood: Mood | null
   /** The prompt shown that day, kept so an old entry still shows what it answered. */
   prompt: string
@@ -23,7 +26,7 @@ export interface JournalEntry {
   updatedAt: string
 }
 
-export type EntryChanges = Partial<Pick<JournalEntry, 'doc' | 'mood' | 'prompt'>>
+export type EntryChanges = Partial<Pick<JournalEntry, 'doc' | 'freeDoc' | 'mood' | 'prompt'>>
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -56,8 +59,8 @@ export async function saveJournalEntry(
   if (changes.mood !== undefined && changes.mood !== null && !MOODS.includes(changes.mood)) {
     throw new Error(`Unknown mood: ${String(changes.mood)}`)
   }
-  if (changes.doc !== undefined && changes.doc?.type !== 'doc') {
-    throw new Error('Journal text must be a document')
+  for (const doc of [changes.doc, changes.freeDoc]) {
+    if (doc !== undefined && doc?.type !== 'doc') throw new Error('Journal text must be a document')
   }
   return db.transaction('rw', db.journalEntries, async () => {
     const existing = await getJournalEntry(date)
@@ -69,6 +72,7 @@ export async function saveJournalEntry(
           userId: LOCAL_USER_ID,
           date,
           doc: { type: 'doc', content: [{ type: 'paragraph' }] },
+          freeDoc: { type: 'doc', content: [{ type: 'paragraph' }] },
           mood: null,
           prompt,
           ...changes,
@@ -89,4 +93,9 @@ export function docHasText(doc: NoteDoc | undefined): boolean {
     return Array.isArray(content) && content.some(walk)
   }
   return walk(doc)
+}
+
+/** Whether a day has anything in it: words in either page, or a mood. */
+export function entryHasWriting(entry: JournalEntry | undefined): boolean {
+  return Boolean(entry && (entry.mood || docHasText(entry.doc) || docHasText(entry.freeDoc)))
 }

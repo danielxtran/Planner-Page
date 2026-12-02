@@ -16,6 +16,7 @@ try {
   const root = document.documentElement
   if (appearance.textSize) root.dataset.textSize = appearance.textSize
   if (appearance.pageWidth) root.dataset.pageWidth = appearance.pageWidth
+  if (appearance.spacing) root.dataset.spacing = appearance.spacing
   if (appearance.palette && appearance.palette !== 'theme')
     root.dataset.palette = appearance.palette
 } catch {

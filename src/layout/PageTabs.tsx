@@ -1,10 +1,11 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { MAX_PAGE_NAME_LENGTH } from '../storage/pages'
 import { useLayoutStore } from './layoutStore'
+import { PAGE_TEMPLATES, type TemplateId } from './pageTemplates'
 
 interface PageTabsProps {
-  /** Called after a new page opens, so the hub can switch to editing it. */
-  onPageAdded: () => void
+  /** Called after a new page opens; `blank` pages switch the hub to editing. */
+  onPageAdded: (blank: boolean) => void
 }
 
 /**
@@ -87,13 +88,12 @@ export function PageTabs({ onPageAdded }: PageTabsProps) {
         })}
         <li>
           {naming?.mode === 'new' ? (
-            <NameForm
-              label="New page name"
-              initial=""
-              onDone={async (name) => {
+            <NewPageForm
+              onCreate={async (name, template) => {
                 setNaming(null)
-                if (name && (await addPage(name))) onPageAdded()
+                if (await addPage(name, template)) onPageAdded(template === 'blank')
               }}
+              onCancel={() => setNaming(null)}
             />
           ) : (
             <button
@@ -155,6 +155,79 @@ function PageMenu({
         Delete page
       </button>
     </div>
+  )
+}
+
+/** A new page: its name and a starting layout. Enter creates it, Escape cancels. */
+function NewPageForm({
+  onCreate,
+  onCancel,
+}: {
+  onCreate: (name: string, template: TemplateId) => void
+  onCancel: () => void
+}) {
+  const [name, setName] = useState('')
+  const [template, setTemplate] = useState<TemplateId>('blank')
+  const hintId = useId()
+
+  return (
+    <form
+      aria-label="New page"
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault()
+        if (name.trim()) onCreate(name.trim(), template)
+      }}
+      onKeyDown={(e) => e.key === 'Escape' && onCancel()}
+      className="absolute z-40 mt-1 w-72 max-w-[calc(100vw-2rem)] space-y-2 rounded-sm bg-card p-3 text-sm shadow-[2px_3px_0_rgb(61_53_80/0.15)]"
+    >
+      <input
+        type="text"
+        autoFocus
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        aria-label="New page name"
+        maxLength={MAX_PAGE_NAME_LENGTH}
+        placeholder="e.g. School"
+        className="w-full rounded-sm border-2 border-ink/40 bg-paper px-2 py-0.5 font-hand text-xl focus:outline-none"
+      />
+      <fieldset className="space-y-1">
+        <legend className="mb-1 text-ink-soft">Start with</legend>
+        {PAGE_TEMPLATES.map((t) => (
+          <label
+            key={t.id}
+            className={`flex cursor-pointer gap-2 rounded-sm border px-2 py-1 ${template === t.id ? 'border-ink/50 bg-lavender/60' : 'border-ink/15 hover:bg-paper'}`}
+          >
+            <input
+              type="radio"
+              name="template"
+              value={t.id}
+              checked={template === t.id}
+              onChange={() => setTemplate(t.id)}
+              aria-describedby={`${hintId}-${t.id}`}
+              className="mt-1 accent-(--color-ink-soft)"
+            />
+            <span>
+              {t.label}
+              <span id={`${hintId}-${t.id}`} className="block text-xs text-ink-soft">
+                {t.description}
+              </span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onCancel} className="rounded-full px-3 py-1 hover:bg-paper">
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={!name.trim()}
+          className="rounded-full bg-mint px-3 py-1 hover:bg-mint/70 disabled:opacity-50"
+        >
+          Create page
+        </button>
+      </div>
+    </form>
   )
 }
 
