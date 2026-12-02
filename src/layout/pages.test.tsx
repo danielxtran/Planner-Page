@@ -65,6 +65,7 @@ describe('pages in the hub', () => {
   it('keeps each page’s layout and theme separate', async () => {
     await renderHub()
     await addPageNamed('Work')
+    fireEvent.click(screen.getByRole('button', { name: /Customize/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Bullet journal' }))
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe('bujo'))
 

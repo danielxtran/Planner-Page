@@ -50,6 +50,13 @@ export function Hub() {
       <PageTabs onPageAdded={() => setEditing(true)} />
       <HubToolbar editing={editing} onToggleEditing={() => setEditing((e) => !e)} />
 
+      {editing && (
+        <p role="status" className="-mt-4 mb-4 text-sm text-ink-soft">
+          Arranging your page: add, move, and resize widgets. They're view-only until you click{' '}
+          <strong>Done editing</strong>.
+        </p>
+      )}
+
       {(status === 'idle' || status === 'loading') && <p className="text-ink-soft">Loading…</p>}
 
       {status === 'ready' &&

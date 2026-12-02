@@ -1,7 +1,6 @@
 import { lazy, type ComponentType } from 'react'
 import type { WidgetInstance } from '../storage/pages'
 import { EmbedWidget } from './embed/EmbedWidget'
-import { ImageWidget } from './image/ImageWidget'
 import { StickyNotesWidget } from './sticky/StickyNotesWidget'
 import { IMAGE_STARTERS, imageStarterConfig } from './image/imageConfig'
 import { readTextConfig, TEXT_STARTERS, textStarterConfig, variantLabel } from './text/textConfig'
@@ -17,6 +16,10 @@ const NotesWidget = lazy(() =>
 // The journal shares the notes editor, so it's split off the same way.
 const JournalWidget = lazy(() =>
   import('./journal/JournalWidget').then((m) => ({ default: m.JournalWidget })),
+)
+// Photos (with the crop editor) only matter on pages that have one.
+const ImageWidget = lazy(() =>
+  import('./image/ImageWidget').then((m) => ({ default: m.ImageWidget })),
 )
 // Same for calendars: ical.js (and MSAL, on first Outlook use) only download when needed.
 const CalendarWidget = lazy(() =>

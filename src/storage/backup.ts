@@ -27,6 +27,7 @@ const BACKUP_TABLES = [
   'stickyNotes',
   'images',
   'calendarSources',
+  'settings',
 ] as const
 type BackupTable = (typeof BACKUP_TABLES)[number]
 

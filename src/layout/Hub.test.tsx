@@ -32,6 +32,20 @@ describe('Hub', () => {
     expect(screen.queryByRole('button', { name: /add row/i })).toBeNull()
   })
 
+  it('makes widgets view-only while arranging, and usable again after', async () => {
+    await renderHub()
+    const quickAdd = screen.getByRole('textbox', { name: 'New task' })
+    startEditing()
+
+    expect(quickAdd.closest('[inert]')).not.toBeNull()
+    expect(screen.getByText(/They're view-only until you click/)).toBeInTheDocument()
+    // The arranging controls themselves stay usable.
+    expect(button('Remove To-do list widget').closest('[inert]')).toBeNull()
+
+    fireEvent.click(button('Done editing'))
+    expect(quickAdd.closest('[inert]')).toBeNull()
+  })
+
   it('shows and hides editing controls', async () => {
     await renderHub()
     startEditing()
@@ -64,6 +78,8 @@ describe('Hub', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add widget to column 1 of row 2' }))
     fireEvent.click(button(/^To-do list/))
     await waitFor(() => expect(todoHeadings()).toHaveLength(2))
+    // Widgets are view-only while arranging, so finish editing before adding a task.
+    fireEvent.click(button('Done editing'))
 
     const [firstInput] = screen.getAllByRole('textbox', { name: 'New task' })
     fireEvent.change(firstInput, { target: { value: 'Shared task' } })
@@ -282,6 +298,7 @@ describe('Hub', () => {
       await renderHub()
       expect(document.documentElement.dataset.theme).toBe('graph')
 
+      fireEvent.click(button(/Customize/))
       fireEvent.click(button('Bullet journal'))
       await waitFor(() => expect(document.documentElement.dataset.theme).toBe('bujo'))
       expect(button('Bullet journal')).toHaveAttribute('aria-pressed', 'true')

@@ -8,10 +8,7 @@ export function ThemePicker() {
   const setTheme = useLayoutStore((s) => s.setTheme)
 
   return (
-    <div role="group" aria-label="Theme" className="flex items-center gap-1 text-sm">
-      <span aria-hidden className="mr-1 text-ink-soft">
-        Theme
-      </span>
+    <div role="group" aria-label="Theme" className="flex flex-wrap items-center gap-1 text-sm">
       {THEMES.map((t) => (
         <button
           key={t.id}

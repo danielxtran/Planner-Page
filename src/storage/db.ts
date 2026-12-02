@@ -3,6 +3,7 @@ import type { CalendarEvent, CalendarSource } from './calendars'
 import type { Category } from './categories'
 import type { StoredImage } from './images'
 import type { JournalEntry } from './journal'
+import type { SettingsRecord } from './settings'
 import type { StickyBoard, StickyNote } from './stickies'
 import type { Tag } from './tags'
 import type { Note } from './notes'
@@ -22,6 +23,7 @@ export const db = new Dexie('planner-hub') as Dexie & {
   stickyNotes: EntityTable<StickyNote, 'id'>
   journalEntries: EntityTable<JournalEntry, 'id'>
   tags: EntityTable<Tag, 'id'>
+  settings: EntityTable<SettingsRecord, 'id'>
 }
 
 // Schema strings list the primary key first, then indexed fields only.
@@ -119,3 +121,9 @@ db.version(9)
         task.tagIds ??= []
       }),
   )
+
+// v10: a settings table (text size, page width, color palette). One row per
+// user per kind of setting; the unique [userId+kind] index makes that a rule.
+db.version(10).stores({
+  settings: 'id, &[userId+kind]',
+})

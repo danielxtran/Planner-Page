@@ -118,18 +118,34 @@ export function TodoWidget({ widget, onConfigChange, onAddBelow }: WidgetProps) 
     >
       {/* `group` lets the detail pickers show while anything in this form has focus. */}
       <form aria-label="Add task" onSubmit={handleSubmit} className="group">
-        <input
-          type="text"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={handleDraftKeyDown}
-          aria-label="New task"
-          placeholder="Add a task, then Enter (try #school !high)"
-          // Press N anywhere on the page to jump here (see useQuickAddShortcut).
-          data-quick-add
-          aria-keyshortcuts="N"
-          className="w-full rounded-sm border-2 border-dashed border-ink/25 bg-paper px-3 py-2 placeholder:text-ink-soft focus:border-solid focus:border-ink/50 focus:outline-none"
-        />
+        {/*
+          The Add button matters for more than phones: a form only submits on
+          Enter if it has a submit button or a single text box (HTML's
+          "implicit submission" rule). With the #tag box in this form too,
+          Enter would otherwise do nothing.
+        */}
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={handleDraftKeyDown}
+            aria-label="New task"
+            placeholder="Add a task, then Enter (try #school !high)"
+            // Press N anywhere on the page to jump here (see useQuickAddShortcut).
+            data-quick-add
+            aria-keyshortcuts="N"
+            className="min-w-0 flex-1 rounded-sm border-2 border-dashed border-ink/25 bg-paper px-3 py-2 placeholder:text-ink-soft focus:border-solid focus:border-ink/50 focus:outline-none"
+          />
+          <button
+            type="submit"
+            aria-label="Add task"
+            disabled={!draft.trim()}
+            className="shrink-0 rounded-sm border-2 border-ink/25 bg-mint px-3 font-hand text-xl hover:bg-mint/70 disabled:opacity-50"
+          >
+            Add
+          </button>
+        </div>
         {/* Tucked away until you're adding something, so the widget stays calm. */}
         <div
           className={`mt-2 flex-wrap items-center gap-2 ${showDraftDetails ? 'flex' : 'hidden group-focus-within:flex'}`}

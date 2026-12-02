@@ -288,3 +288,27 @@
     pointer-events: none;
   }
 }
+
+/*
+ * Customize > Text size. Tailwind sizes nearly everything in rem (text,
+ * spacing, widths), and rem is relative to the root font size, so changing it
+ * scales the whole hub evenly, like a zoom that keeps the layout. Percentages
+ * respect the size the person set in their browser.
+ */
+:root[data-text-size='sm'] {
+  font-size: 93.75%;
+}
+:root[data-text-size='lg'] {
+  font-size: 112.5%;
+}
+:root[data-text-size='xl'] {
+  font-size: 125%;
+}
+
+/* Customize > Page width. App's <main> reads this. */
+:root {
+  --page-width: 72rem;
+}
+:root[data-page-width='wide'] {
+  --page-width: 100%;
+}

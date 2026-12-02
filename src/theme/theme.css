@@ -75,3 +75,80 @@
   --card-shadow: 1px 2px 0 rgb(58 47 40 / 0.1);
   --card-border: rgb(58 47 40 / 0.16);
 }
+
+/*
+ * Color palettes (Customize > Colors). Each swaps every color, overriding the
+ * page theme's own (they come after it in this file, so they win at equal
+ * specificity). The theme still decides the paper pattern, tape, and bullets.
+ * 'Match theme' sets no data-palette at all. Contrast is checked for every
+ * palette by textStyles.test.ts.
+ */
+:root[data-palette='pastel'] {
+  --color-paper: #fdf8ee;
+  --color-card: #fffdf9;
+  --color-ink: #3d3550;
+  --color-ink-soft: #5e5672;
+  --color-grid-line: #dbe6ef;
+  --color-peach: #ffd9c7;
+  --color-mint: #cdeedd;
+  --color-lavender: #e3dbf7;
+  --color-butter: #fff1b8;
+  --color-sky: #cfe6f7;
+  --color-rose: #f9d2df;
+}
+
+:root[data-palette='warm'] {
+  --color-paper: #f7f1e3;
+  --color-card: #fffaf0;
+  --color-ink: #3a2f28;
+  --color-ink-soft: #64554a;
+  --color-grid-line: #cdbfa6;
+  --color-peach: #f4d2bf;
+  --color-mint: #d5e6cf;
+  --color-lavender: #e2d6ea;
+  --color-butter: #f5e4a8;
+  --color-sky: #d2e1ea;
+  --color-rose: #f1cdd2;
+}
+
+:root[data-palette='sage'] {
+  --color-paper: #f3f6ee;
+  --color-card: #fbfcf8;
+  --color-ink: #2f3a2f;
+  --color-ink-soft: #536050;
+  --color-grid-line: #d5e0cc;
+  --color-peach: #f6dcc8;
+  --color-mint: #cfe8d3;
+  --color-lavender: #e1def0;
+  --color-butter: #f3ecc0;
+  --color-sky: #d3e6e6;
+  --color-rose: #f2d6d6;
+}
+
+:root[data-palette='ocean'] {
+  --color-paper: #f1f6fa;
+  --color-card: #fbfdff;
+  --color-ink: #233447;
+  --color-ink-soft: #4a5c70;
+  --color-grid-line: #d2e2ef;
+  --color-peach: #fadccd;
+  --color-mint: #cdebe5;
+  --color-lavender: #dcdcf5;
+  --color-butter: #f8efc4;
+  --color-sky: #cbe3f5;
+  --color-rose: #f4d4e0;
+}
+
+:root[data-palette='berry'] {
+  --color-paper: #fcf4f6;
+  --color-card: #fffafb;
+  --color-ink: #45283a;
+  --color-ink-soft: #694759;
+  --color-grid-line: #f0d8e0;
+  --color-peach: #fbd9cc;
+  --color-mint: #d6eedd;
+  --color-lavender: #e8d9f3;
+  --color-butter: #fbf0c2;
+  --color-sky: #d6e5f5;
+  --color-rose: #f7cddb;
+}

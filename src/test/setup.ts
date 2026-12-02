@@ -10,6 +10,7 @@ import { useUndoStore } from '../state/undoStore'
 import { db } from '../storage/db'
 import { initialCalendarState, useCalendarStore } from '../widgets/calendar/calendarStore'
 import { initialJournalState, useJournalStore } from '../widgets/journal/journalStore'
+import { useAppearanceStore } from '../layout/appearanceStore'
 import { useNotesStore } from '../widgets/notes/notesStore'
 import { useStickyStore } from '../widgets/sticky/stickyStore'
 import { initialTasksState, useTasksStore } from '../widgets/todo/tasksStore'
@@ -34,6 +35,11 @@ configure({ asyncUtilTimeout: 3000 })
 beforeEach(async () => {
   // (Server tests run in plain Node, which may have no localStorage.)
   if (typeof localStorage !== 'undefined') localStorage.clear()
+  if (typeof document !== 'undefined') {
+    for (const key of ['textSize', 'pageWidth', 'palette']) {
+      delete document.documentElement.dataset[key]
+    }
+  }
   await Promise.all(db.tables.map((table) => table.clear()))
   useTasksStore.setState(initialTasksState)
   useLayoutStore.setState(initialLayoutState)
@@ -43,6 +49,12 @@ beforeEach(async () => {
   useCalendarStore.setState(initialCalendarState)
   useStickyStore.setState({ boards: {} })
   useJournalStore.setState(initialJournalState)
+  useAppearanceStore.setState({
+    status: 'idle',
+    textSize: 'md',
+    pageWidth: 'cozy',
+    palette: 'theme',
+  })
 })
 
 afterEach(() => {

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useErrorStore } from '../state/errorStore'
 import { BackupPanel } from './BackupPanel'
 import { backupIsDue } from './backupReminder'
-import { ThemePicker } from './ThemePicker'
+import { CustomizePanel } from './CustomizePanel'
 import { UndoControls } from './UndoControls'
 
 interface HubToolbarProps {
@@ -10,11 +10,12 @@ interface HubToolbarProps {
   onToggleEditing: () => void
 }
 
-/** Sticky bar above the grid: edit-mode toggle, Undo, backup, theme, and any error message. */
+/** Sticky bar above the grid: edit-mode toggle, Undo, backup, Customize, and any error message. */
 export function HubToolbar({ editing, onToggleEditing }: HubToolbarProps) {
   const error = useErrorStore((s) => s.message)
   const clearError = useErrorStore((s) => s.clear)
   const [backupOpen, setBackupOpen] = useState(false)
+  const [customizeOpen, setCustomizeOpen] = useState(false)
   // A gentle nudge, not a nag: a small dot when there's been no backup for a week.
   const [due, setDue] = useState(() => backupIsDue())
 
@@ -51,10 +52,16 @@ export function HubToolbar({ editing, onToggleEditing }: HubToolbarProps) {
             </>
           )}
         </button>
-        <div className="ml-auto">
-          <ThemePicker />
-        </div>
+        <button
+          type="button"
+          aria-expanded={customizeOpen}
+          onClick={() => setCustomizeOpen((o) => !o)}
+          className="ml-auto rounded-full border border-ink/25 bg-card px-3 py-1.5 text-sm hover:bg-butter"
+        >
+          <span aria-hidden>🎨 </span>Customize
+        </button>
       </div>
+      {customizeOpen && <CustomizePanel onClose={() => setCustomizeOpen(false)} />}
       {backupOpen && (
         <BackupPanel onClose={() => setBackupOpen(false)} onBackedUp={() => setDue(false)} />
       )}

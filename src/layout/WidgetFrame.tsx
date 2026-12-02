@@ -66,20 +66,31 @@ export function WidgetFrame({ widget, editing, onRemove }: WidgetFrameProps) {
           </button>
         </div>
       )}
-      {Component ? (
-        <Suspense fallback={<p className="widget-card rounded-sm p-5 text-ink-soft">Loading…</p>}>
-          <Component
-            widget={widget}
-            onConfigChange={(label, config) => void setWidgetConfig(widget.id, label, config)}
-            onAddBelow={(added, label) => void addWidgetAfter(widget.id, added, label)}
-          />
-        </Suspense>
-      ) : (
-        // A layout saved by a newer version (or a removed widget type) still renders.
-        <p className="rounded-sm border border-dashed border-ink/30 bg-card p-4 text-sm text-ink-soft">
-          This widget ("{widget.type}") isn't available in this version.
-        </p>
-      )}
+      {/*
+        While arranging, a widget is view-only: `inert` makes everything inside
+        unclickable, unfocusable, and skipped by screen readers, so you can't add
+        a task or type a note by accident. The strip above (handle, ×) stays live.
+      */}
+      <div
+        inert={editing}
+        data-testid="widget-content"
+        className={editing ? 'pointer-events-none opacity-85 select-none' : undefined}
+      >
+        {Component ? (
+          <Suspense fallback={<p className="widget-card rounded-sm p-5 text-ink-soft">Loading…</p>}>
+            <Component
+              widget={widget}
+              onConfigChange={(label, config) => void setWidgetConfig(widget.id, label, config)}
+              onAddBelow={(added, label) => void addWidgetAfter(widget.id, added, label)}
+            />
+          </Suspense>
+        ) : (
+          // A layout saved by a newer version (or a removed widget type) still renders.
+          <p className="rounded-sm border border-dashed border-ink/30 bg-card p-4 text-sm text-ink-soft">
+            This widget ("{widget.type}") isn't available in this version.
+          </p>
+        )}
+      </div>
     </div>
   )
 }
