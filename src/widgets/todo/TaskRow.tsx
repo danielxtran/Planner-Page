@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import type { Category } from '../../storage/categories'
+import type { Tag } from '../../storage/tags'
 import type { Task, TaskChanges } from '../../storage/tasks'
 import { PASTEL_BG } from '../../theme/pastels'
 import { describeDue, type DueTone } from './dates'
@@ -17,6 +18,9 @@ interface TaskRowProps {
   onSave: (changes: TaskChanges) => void
   onRemove: () => void
   onCreateCategory: (name: string) => Promise<Category | undefined>
+  /** Every tag, for showing this task's and for the picker. */
+  tags: Tag[]
+  onCreateTag: (name: string) => Promise<Tag | undefined>
 }
 
 const DUE_TONE_CLASS: Record<DueTone, string> = {
@@ -30,6 +34,7 @@ const pickDetails = (task: Task): DetailsDraft => ({
   priority: task.priority,
   categoryId: task.categoryId,
   dueDate: task.dueDate,
+  tagIds: task.tagIds,
 })
 
 export function TaskRow(props: TaskRowProps) {
@@ -122,6 +127,8 @@ export function TaskRow(props: TaskRowProps) {
               onChange={setDetails}
               categories={categories}
               onCreateCategory={props.onCreateCategory}
+              tags={props.tags}
+              onCreateTag={props.onCreateTag}
             />
           </div>
           <div className="flex justify-end gap-2 text-sm">
@@ -150,13 +157,16 @@ export function TaskRow(props: TaskRowProps) {
 
   const due = task.dueDate ? describeDue(task.dueDate, today, task.done) : null
   const priority = PRIORITY_META[task.priority]
-  const showMeta = task.priority < 4 || category || due
+  const tagById = new Map(props.tags.map((t) => [t.id, t]))
+  const taskTags = task.tagIds.map((id) => tagById.get(id)).filter((t): t is Tag => t !== undefined)
+  const showMeta = task.priority < 4 || category || due || taskTags.length > 0
   // One plain sentence for screen readers. Reading the chips directly would run
   // them together ("SchoolDueTomorrow"): inline elements get no spaces between them.
   const description = [
     task.priority < 4 && `${priority.label} priority`,
     category?.name,
     due && (due.tone === 'overdue' ? `overdue, was due ${due.full}` : `due ${due.text}`),
+    taskTags.length > 0 && `tagged ${taskTags.map((t) => t.name).join(', ')}`,
   ]
     .filter(Boolean)
     .join(', ')
@@ -231,6 +241,14 @@ export function TaskRow(props: TaskRowProps) {
                   {due.text}
                 </time>
               )}
+              {taskTags.map((tag) => (
+                <span
+                  key={tag.id}
+                  className={`rounded-full border border-ink/20 px-2 py-0.5 ${PASTEL_BG[tag.color]}`}
+                >
+                  #{tag.name}
+                </span>
+              ))}
             </span>
           )}
         </span>

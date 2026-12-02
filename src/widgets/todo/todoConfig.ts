@@ -1,4 +1,5 @@
 import type { Category } from '../../storage/categories'
+import type { Tag } from '../../storage/tags'
 import { DEFAULT_PRIORITY, PRIORITIES, type Priority } from '../../storage/tasks'
 import { PRIORITY_META } from './priority'
 import type { DetailsDraft } from './TaskDetailsFields'
@@ -36,6 +37,10 @@ export function readTodoConfig(config: Record<string, unknown>): TodoConfig {
     categoryIds: Array.isArray(raw.categoryIds)
       ? raw.categoryIds.filter((id): id is string | null => id === null || typeof id === 'string')
       : [],
+    // Missing in filters saved before tags existed, so it defaults to "any tags".
+    tagIds: Array.isArray(raw.tagIds)
+      ? raw.tagIds.filter((id): id is string => typeof id === 'string')
+      : [],
     due: oneOf(raw.due, DUES, DEFAULT_FILTER.due),
     sort: oneOf(raw.sort, SORTS, DEFAULT_FILTER.sort),
   }
@@ -51,12 +56,22 @@ const DUE_WORDS: Record<DueFilter, string | null> = {
 }
 
 /** A readable name for a filter, e.g. "School · Top · Next 7 days", used to title a saved widget. */
-export function describeFilter(filter: TaskFilter, categories: Category[]): string {
+export function describeFilter(
+  filter: TaskFilter,
+  categories: Category[],
+  tags: Tag[] = [],
+): string {
   const names = new Map(categories.map((c) => [c.id, c.name]))
+  const tagNames = new Map(tags.map((t) => [t.id, t.name]))
   const parts = [
     filter.categoryIds
       .map((id) => (id === null ? 'No category' : names.get(id)))
       .filter(Boolean)
+      .join(' + '),
+    filter.tagIds
+      .map((id) => tagNames.get(id))
+      .filter(Boolean)
+      .map((name) => `#${name}`)
       .join(' + '),
     // Sorted so "Top + High" reads the same whichever chip was clicked first.
     [...filter.priorities]
@@ -82,6 +97,7 @@ export function draftDefaultsFor(filter: TaskFilter, today: string): DetailsDraf
     categoryId: filter.categoryIds.length === 1 ? onlyCategory : null,
     // "Next 7 days" includes today, so today is a safe pick for both.
     dueDate: filter.due === 'today' || filter.due === 'next7' ? today : null,
+    tagIds: filter.tagIds.length === 1 ? [...filter.tagIds] : [],
   }
 }
 

@@ -15,6 +15,7 @@ function task(overrides: Partial<Task>): Task {
     priority: 4,
     categoryId: null,
     dueDate: null,
+    tagIds: [],
     createdAt: `2026-11-01T09:00:${String(counter).padStart(2, '0')}.000Z`,
     updatedAt: '2026-11-01T09:00:00.000Z',
     ...overrides,
@@ -146,6 +147,7 @@ it('a filter survives a JSON round trip unchanged', () => {
     status: 'open',
     priorities: [1],
     categoryIds: ['a', null],
+    tagIds: ['t1'],
     due: 'next7',
     sort: 'priority',
   }

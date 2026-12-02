@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { onReset } from '../../state/resetRegistry'
 import { useErrorStore } from '../../state/errorStore'
 import { useUndoStore } from '../../state/undoStore'
 import type { CategoryColor } from '../../storage/categories'
@@ -144,3 +145,5 @@ export const useStickyStore = create<StickyState>()((set, get) => {
     },
   }
 })
+
+onReset(() => useStickyStore.setState({ boards: {} }))

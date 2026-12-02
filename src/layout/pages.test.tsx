@@ -53,7 +53,7 @@ describe('pages in the hub', () => {
     await addPageNamed('School')
 
     // A new page opens straight into editing, with one empty row.
-    expect(screen.getByRole('button', { name: 'Done editing' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Done editing' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'To-do' })).toBeNull()
     expect(screen.getByRole('group', { name: 'Row 1' })).toBeInTheDocument()
 

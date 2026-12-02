@@ -1,4 +1,7 @@
+import { useState } from 'react'
 import { useErrorStore } from '../state/errorStore'
+import { BackupPanel } from './BackupPanel'
+import { backupIsDue } from './backupReminder'
 import { ThemePicker } from './ThemePicker'
 import { UndoControls } from './UndoControls'
 
@@ -7,10 +10,13 @@ interface HubToolbarProps {
   onToggleEditing: () => void
 }
 
-/** Sticky bar above the grid: edit-mode toggle, Undo, theme, and any error message. */
+/** Sticky bar above the grid: edit-mode toggle, Undo, backup, theme, and any error message. */
 export function HubToolbar({ editing, onToggleEditing }: HubToolbarProps) {
   const error = useErrorStore((s) => s.message)
   const clearError = useErrorStore((s) => s.clear)
+  const [backupOpen, setBackupOpen] = useState(false)
+  // A gentle nudge, not a nag: a small dot when there's been no backup for a week.
+  const [due, setDue] = useState(() => backupIsDue())
 
   return (
     <div className="sticky top-0 z-30 -mx-2 mb-6 space-y-2 bg-paper/90 px-2 py-2 backdrop-blur-sm">
@@ -27,10 +33,31 @@ export function HubToolbar({ editing, onToggleEditing }: HubToolbarProps) {
           {editing ? 'Done editing' : 'Edit layout'}
         </button>
         <UndoControls />
+        <button
+          type="button"
+          aria-expanded={backupOpen}
+          onClick={() => setBackupOpen((o) => !o)}
+          className="relative rounded-full border border-ink/25 bg-card px-3 py-1.5 text-sm hover:bg-butter"
+        >
+          Backup
+          {due && (
+            <>
+              <span
+                aria-hidden
+                className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full border border-ink/40 bg-peach"
+              />
+              {/* A real space between "Backup" and this: a leading space inside the span gets trimmed. */}{' '}
+              <span className="sr-only">(no backup in the last week)</span>
+            </>
+          )}
+        </button>
         <div className="ml-auto">
           <ThemePicker />
         </div>
       </div>
+      {backupOpen && (
+        <BackupPanel onClose={() => setBackupOpen(false)} onBackedUp={() => setDue(false)} />
+      )}
       {error && (
         <div
           role="alert"

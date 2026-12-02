@@ -15,7 +15,9 @@ import {
   type TaskFilter,
 } from './taskFilter'
 import { TaskRow } from './TaskRow'
+import { parseQuickAdd } from './quickAdd'
 import { describeFilter, draftDefaultsFor, readTodoConfig } from './todoConfig'
+import { useTasksStore } from './tasksStore'
 import { useTasks } from './useTasks'
 
 const DEFAULT_TITLE = 'To-do'
@@ -26,7 +28,8 @@ const DEFAULT_TITLE = 'To-do'
  * is how "School this week" and "Work urgent" can sit side by side.
  */
 export function TodoWidget({ widget, onConfigChange, onAddBelow }: WidgetProps) {
-  const { tasks, categories, loading, add, toggle, edit, remove, createCategory } = useTasks()
+  const { tasks, categories, tags, loading, add, toggle, edit, remove } = useTasks()
+  const { createCategory, createTag, deleteTag } = useTasksStore.getState()
   const undo = useUndoStore((s) => s.undo)
   const { title, filter } = readTodoConfig(widget.config)
   const [draft, setDraft] = useState('')
@@ -44,12 +47,14 @@ export function TodoWidget({ widget, onConfigChange, onAddBelow }: WidgetProps) 
   const activeFilter: TaskFilter = {
     ...filter,
     categoryIds: filter.categoryIds.filter((id) => id === null || categoryById.has(id)),
+    tagIds: filter.tagIds.filter((id) => tags.some((t) => t.id === id)),
   }
   const draftDefaults = draftDefaultsFor(activeFilter, today)
   const chosen = draftChoice ?? draftDefaults
   const draftDetails: DetailsDraft = {
     ...chosen,
     categoryId: chosen.categoryId && categoryById.has(chosen.categoryId) ? chosen.categoryId : null,
+    tagIds: chosen.tagIds.filter((id) => tags.some((t) => t.id === id)),
   }
   const visible = applyFilter(tasks, activeFilter, today)
   const filtering = countActiveFilters(activeFilter) > 0
@@ -68,14 +73,20 @@ export function TodoWidget({ widget, onConfigChange, onAddBelow }: WidgetProps) 
   }
 
   function saveFilterAsWidget() {
-    const config = { title: describeFilter(activeFilter, categories), filter: activeFilter }
+    const config = { title: describeFilter(activeFilter, categories, tags), filter: activeFilter }
     onAddBelow({ id: crypto.randomUUID(), type: 'todo', config }, 'save filter as widget')
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!draft.trim()) return
-    const task = await add(draft, draftDetails)
+    // "Read ch. 4 #school !high": the shorthand sets tags and priority, then drops out of the title.
+    const typed = parseQuickAdd(draft)
+    const task = await add(
+      typed.title,
+      { ...draftDetails, priority: typed.priority ?? draftDetails.priority },
+      typed.tagNames,
+    )
     if (!task) return
     setDraft('')
     setDraftChoice(null)
@@ -113,7 +124,10 @@ export function TodoWidget({ widget, onConfigChange, onAddBelow }: WidgetProps) 
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={handleDraftKeyDown}
           aria-label="New task"
-          placeholder="Add a task and press Enter"
+          placeholder="Add a task, then Enter (try #school !high)"
+          // Press N anywhere on the page to jump here (see useQuickAddShortcut).
+          data-quick-add
+          aria-keyshortcuts="N"
           className="w-full rounded-sm border-2 border-dashed border-ink/25 bg-paper px-3 py-2 placeholder:text-ink-soft focus:border-solid focus:border-ink/50 focus:outline-none"
         />
         {/* Tucked away until you're adding something, so the widget stays calm. */}
@@ -125,6 +139,8 @@ export function TodoWidget({ widget, onConfigChange, onAddBelow }: WidgetProps) 
             onChange={setDraftChoice}
             categories={categories}
             onCreateCategory={createCategory}
+            tags={tags}
+            onCreateTag={createTag}
           />
         </div>
       </form>
@@ -134,6 +150,9 @@ export function TodoWidget({ widget, onConfigChange, onAddBelow }: WidgetProps) 
           filter={activeFilter}
           onChange={changeFilter}
           categories={categories}
+          tags={tags}
+          tasks={tasks}
+          onDeleteTag={(tag) => void deleteTag(tag)}
           onSaveAsWidget={saveFilterAsWidget}
         />
       )}
@@ -177,6 +196,8 @@ export function TodoWidget({ widget, onConfigChange, onAddBelow }: WidgetProps) 
                 onSave={(changes) => void edit(task, changes)}
                 onRemove={() => void remove(task)}
                 onCreateCategory={createCategory}
+                tags={tags}
+                onCreateTag={createTag}
               />
             ))}
           </ul>

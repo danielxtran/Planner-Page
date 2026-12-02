@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import type { Category } from '../../storage/categories'
-import { PRIORITIES } from '../../storage/tasks'
+import type { Tag } from '../../storage/tags'
+import { PRIORITIES, type Task } from '../../storage/tasks'
 import { PASTEL_BG } from '../../theme/pastels'
 import { PRIORITY_META } from './priority'
 import { controlClass } from './styles'
@@ -31,12 +32,17 @@ interface FilterBarProps {
   filter: TaskFilter
   onChange: (filter: TaskFilter) => void
   categories: Category[]
+  tags: Tag[]
+  /** All tasks, to count how many use each tag. */
+  tasks: Task[]
+  onDeleteTag: (tag: Tag) => void
   /** Copies the current filter into a new widget. Offered only while something is filtered. */
   onSaveAsWidget?: () => void
 }
 
 /** Sort menu plus a collapsible panel of filter chips. Collapsed by default to keep things calm. */
-export function FilterBar({ filter, onChange, categories, onSaveAsWidget }: FilterBarProps) {
+export function FilterBar(props: FilterBarProps) {
+  const { filter, onChange, categories, tags, tasks, onDeleteTag, onSaveAsWidget } = props
   const [open, setOpen] = useState(false)
   const panelId = useId()
   const active = countActiveFilters(filter)
@@ -140,9 +146,87 @@ export function FilterBar({ filter, onChange, categories, onSaveAsWidget }: Filt
               No category
             </Chip>
           </FilterGroup>
+          {tags.length > 0 && (
+            <FilterGroup label="Tags">
+              {tags.map((t) => (
+                <Chip
+                  key={t.id}
+                  pressed={filter.tagIds.includes(t.id)}
+                  color={PASTEL_BG[t.color]}
+                  onClick={() => set({ tagIds: toggleIn(filter.tagIds, t.id) })}
+                >
+                  #{t.name}
+                </Chip>
+              ))}
+              <TagManager tags={tags} tasks={tasks} onDelete={onDeleteTag} />
+            </FilterGroup>
+          )}
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * A short list of every tag with how many tasks use it. Unused tags are
+ * flagged, so the list stays tidy instead of piling up one-off tags.
+ */
+function TagManager({
+  tags,
+  tasks,
+  onDelete,
+}: {
+  tags: Tag[]
+  tasks: Task[]
+  onDelete: (tag: Tag) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const listId = useId()
+  const uses = new Map<string, number>()
+  for (const task of tasks) for (const id of task.tagIds) uses.set(id, (uses.get(id) ?? 0) + 1)
+  const unused = tags.filter((t) => !uses.get(t.id)).length
+
+  return (
+    <span className="w-full">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen((o) => !o)}
+        className="text-ink-soft underline decoration-dashed underline-offset-4 hover:text-ink"
+      >
+        Manage tags{unused > 0 && ` (${unused} unused)`}
+      </button>
+      {open && (
+        <ul id={listId} className="mt-1 space-y-0.5">
+          {tags.map((tag) => {
+            const count = uses.get(tag.id) ?? 0
+            return (
+              <li key={tag.id} className="flex items-center gap-2">
+                <span className={`rounded-full px-2 ${PASTEL_BG[tag.color]}`}>#{tag.name}</span>
+                <span className="text-ink-soft">
+                  {count === 0 ? (
+                    <span className="rounded-full border border-dashed border-ink/40 px-1.5">
+                      unused
+                    </span>
+                  ) : (
+                    `${count} ${count === 1 ? 'task' : 'tasks'}`
+                  )}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onDelete(tag)}
+                  aria-label={`Delete tag ${tag.name}`}
+                  className="ml-auto grid size-6 place-items-center rounded-full text-ink-soft hover:bg-rose hover:text-ink"
+                >
+                  ×
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </span>
   )
 }
 

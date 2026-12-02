@@ -15,6 +15,8 @@ export interface TaskFilter {
   priorities: Priority[]
   /** Empty means every category; null in the list means "no category". */
   categoryIds: (string | null)[]
+  /** Empty means any tags; otherwise a task must have at least one of these. */
+  tagIds: string[]
   due: DueFilter
   sort: SortKey
 }
@@ -23,6 +25,7 @@ export const DEFAULT_FILTER: TaskFilter = {
   status: 'all',
   priorities: [],
   categoryIds: [],
+  tagIds: [],
   due: 'any',
   sort: 'created',
 }
@@ -33,6 +36,7 @@ export function countActiveFilters(filter: TaskFilter): number {
     filter.status !== 'all',
     filter.priorities.length > 0,
     filter.categoryIds.length > 0,
+    filter.tagIds.length > 0,
     filter.due !== 'any',
   ].filter(Boolean).length
 }
@@ -43,6 +47,7 @@ export function matchesFilter(task: Task, filter: TaskFilter, today: string): bo
   if (filter.status === 'done' && !task.done) return false
   if (filter.priorities.length > 0 && !filter.priorities.includes(task.priority)) return false
   if (filter.categoryIds.length > 0 && !filter.categoryIds.includes(task.categoryId)) return false
+  if (filter.tagIds.length > 0 && !task.tagIds.some((t) => filter.tagIds.includes(t))) return false
 
   // 'yyyy-MM-dd' strings compare correctly as plain text, so no Date parsing here.
   const due = task.dueDate

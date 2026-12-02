@@ -66,6 +66,7 @@ describe('draftDefaultsFor', () => {
       priority: 1,
       categoryId: 'c-school',
       dueDate: '2026-03-02',
+      tagIds: [],
     })
   })
 
@@ -75,6 +76,7 @@ describe('draftDefaultsFor', () => {
       priority: 4,
       categoryId: null,
       dueDate: null,
+      tagIds: [],
     })
   })
 })

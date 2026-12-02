@@ -1,25 +1,31 @@
 import { useRef } from 'react'
 import type { Category } from '../../storage/categories'
+import type { Tag } from '../../storage/tags'
 import { PRIORITIES, type Priority, type Task } from '../../storage/tasks'
 import { CategoryPicker } from './CategoryPicker'
 import { PRIORITY_META } from './priority'
+import { TagPicker } from './TagPicker'
 import { controlClass } from './styles'
 
-export type DetailsDraft = Pick<Task, 'priority' | 'categoryId' | 'dueDate'>
+export type DetailsDraft = Pick<Task, 'priority' | 'categoryId' | 'dueDate' | 'tagIds'>
 
 interface TaskDetailsFieldsProps {
   value: DetailsDraft
   onChange: (value: DetailsDraft) => void
   categories: Category[]
   onCreateCategory: (name: string) => Promise<Category | undefined>
+  tags: Tag[]
+  onCreateTag: (name: string) => Promise<Tag | undefined>
 }
 
-/** Priority, category, and due date pickers, shared by quick-add and task editing. */
+/** Priority, category, due date, and tag pickers, shared by quick-add and task editing. */
 export function TaskDetailsFields({
   value,
   onChange,
   categories,
   onCreateCategory,
+  tags,
+  onCreateTag,
 }: TaskDetailsFieldsProps) {
   const dateRef = useRef<HTMLInputElement>(null)
 
@@ -68,6 +74,12 @@ export function TaskDetailsFields({
           </button>
         )}
       </span>
+      <TagPicker
+        value={value.tagIds}
+        tags={tags}
+        onChange={(tagIds) => onChange({ ...value, tagIds })}
+        onCreate={onCreateTag}
+      />
     </>
   )
 }

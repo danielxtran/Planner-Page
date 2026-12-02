@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { onReset } from '../../state/resetRegistry'
 
 interface EditorVersionsState {
   /**
@@ -16,3 +17,5 @@ export const useNotesStore = create<EditorVersionsState>()((set, get) => ({
   bump: (docKey) =>
     set({ versions: { ...get().versions, [docKey]: (get().versions[docKey] ?? 0) + 1 } }),
 }))
+
+onReset(() => useNotesStore.setState({ versions: {} }))

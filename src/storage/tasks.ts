@@ -20,12 +20,14 @@ export interface Task {
    * zone: "due Friday" should stay Friday wherever and whenever you look.
    */
   dueDate: string | null
+  /** Any number of custom tags (ids from the tags table), in the order they were added. */
+  tagIds: string[]
   /** ISO 8601 timestamps: sortable as strings and readable in JSON backups. */
   createdAt: string
   updatedAt: string
 }
 
-export type TaskDetails = Partial<Pick<Task, 'priority' | 'categoryId' | 'dueDate'>>
+export type TaskDetails = Partial<Pick<Task, 'priority' | 'categoryId' | 'dueDate' | 'tagIds'>>
 export type TaskChanges = Partial<Pick<Task, 'title' | 'done'>> & TaskDetails
 
 /** All of the current user's tasks, oldest first. */
@@ -43,13 +45,15 @@ export async function addTask(title: string, details: TaskDetails = {}): Promise
     priority: details.priority ?? DEFAULT_PRIORITY,
     categoryId: details.categoryId ?? null,
     dueDate: details.dueDate ?? null,
+    tagIds: details.tagIds ?? [],
     createdAt: now,
     updatedAt: now,
   }
   validateDetails(task)
 
-  await db.transaction('rw', db.tasks, db.categories, async () => {
+  await db.transaction('rw', db.tasks, db.categories, db.tags, async () => {
     await assertCategoryExists(task.categoryId)
+    await assertTagsExist(task.tagIds)
     await db.tasks.add(task)
   })
   return task
@@ -65,9 +69,10 @@ export async function updateTask(id: string, changes: TaskChanges): Promise<Task
 
   // A transaction makes the read-then-write atomic, so two quick edits can't
   // interleave and lose one of the changes.
-  return db.transaction('rw', db.tasks, db.categories, async () => {
+  return db.transaction('rw', db.tasks, db.categories, db.tags, async () => {
     const existing = await getOwnTask(id)
     if (cleaned.categoryId !== undefined) await assertCategoryExists(cleaned.categoryId)
+    if (cleaned.tagIds !== undefined) await assertTagsExist(cleaned.tagIds)
     const updated: Task = { ...existing, ...cleaned, updatedAt: new Date().toISOString() }
     await db.tasks.put(updated)
     return updated
@@ -85,12 +90,18 @@ export async function removeTask(id: string): Promise<Task> {
 
 /**
  * Puts a previously removed task back exactly as it was (same id and timestamps).
- * If its category has been deleted in the meantime, it comes back uncategorized.
+ * If its category or some of its tags were deleted in the meantime, it comes
+ * back without them.
  */
 export async function restoreTask(task: Task): Promise<void> {
-  await db.transaction('rw', db.tasks, db.categories, async () => {
+  await db.transaction('rw', db.tasks, db.categories, db.tags, async () => {
     const categoryGone = task.categoryId !== null && !(await db.categories.get(task.categoryId))
-    await db.tasks.put(categoryGone ? { ...task, categoryId: null } : task)
+    const tags = await db.tags.bulkGet(task.tagIds)
+    await db.tasks.put({
+      ...task,
+      categoryId: categoryGone ? null : task.categoryId,
+      tagIds: task.tagIds.filter((_, i) => tags[i]),
+    })
   })
 }
 
@@ -106,6 +117,14 @@ function validateDetails(details: TaskDetails) {
   }
   if (details.dueDate != null && !isCalendarDate(details.dueDate)) {
     throw new Error(`Due date must be a real yyyy-MM-dd date, got ${details.dueDate}`)
+  }
+  if (details.tagIds !== undefined) {
+    if (!Array.isArray(details.tagIds) || details.tagIds.some((t) => typeof t !== 'string')) {
+      throw new Error('Tags must be a list of tag ids')
+    }
+    if (new Set(details.tagIds).size !== details.tagIds.length) {
+      throw new Error('A task can have each tag only once')
+    }
   }
 }
 
@@ -125,6 +144,12 @@ async function assertCategoryExists(categoryId: string | null) {
   if (!category || category.userId !== LOCAL_USER_ID) {
     throw new Error(`Category not found: ${categoryId}`)
   }
+}
+
+async function assertTagsExist(tagIds: string[]) {
+  const tags = await db.tags.bulkGet(tagIds)
+  const missing = tagIds.find((_, i) => !tags[i] || tags[i].userId !== LOCAL_USER_ID)
+  if (missing) throw new Error(`Tag not found: ${missing}`)
 }
 
 async function getOwnTask(id: string): Promise<Task> {

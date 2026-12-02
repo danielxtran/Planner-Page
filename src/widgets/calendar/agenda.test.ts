@@ -45,6 +45,7 @@ const task = (title: string, dueDate: string | null, changes: Partial<Task> = {}
   priority: 4,
   categoryId: null,
   dueDate,
+  tagIds: [],
   createdAt: stamp,
   updatedAt: stamp,
   ...changes,

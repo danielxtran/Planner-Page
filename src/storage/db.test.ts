@@ -26,6 +26,8 @@ it('upgrades v1 tasks to v2 by filling in the new fields', async () => {
     priority: 4,
     categoryId: null,
     dueDate: null,
+    // Opening the database runs every later upgrade too; v9 added tags.
+    tagIds: [],
   })
   expect(await db.categories.count()).toBe(0)
 })

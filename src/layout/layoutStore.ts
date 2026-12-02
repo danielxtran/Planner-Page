@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { onReset } from '../state/resetRegistry'
 import { useErrorStore } from '../state/errorStore'
 import { useUndoStore } from '../state/undoStore'
 import {
@@ -249,3 +250,5 @@ export const useLayoutStore = create<LayoutData & LayoutActions>()((set, get) =>
     },
   }
 })
+
+onReset(() => useLayoutStore.setState(initialLayoutState))

@@ -29,6 +29,7 @@ describe('addTask', () => {
       priority: 4,
       categoryId: null,
       dueDate: null,
+      tagIds: [],
       createdAt: '2026-01-01T09:00:00.000Z',
       updatedAt: '2026-01-01T09:00:00.000Z',
     })
@@ -112,6 +113,7 @@ describe('listTasks', () => {
       priority: 4,
       categoryId: null,
       dueDate: null,
+      tagIds: [],
       createdAt: '2026-01-01T09:00:00.000Z',
       updatedAt: '2026-01-01T09:00:00.000Z',
     })

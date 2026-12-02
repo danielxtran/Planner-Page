@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { resolveTheme } from '../theme/themes'
+import { resolveTheme, THEME_CACHE_KEY } from '../theme/themes'
 import { HubToolbar } from './HubToolbar'
 import { LayoutGrid } from './LayoutGrid'
 import { useLayoutStore } from './layoutStore'
 import { addRow } from './operations'
 import { PageTabs } from './PageTabs'
+import { useQuickAddShortcut } from './useQuickAddShortcut'
 
 /** The hub: page tabs, toolbar, and the open page's widget grid, with an edit mode for rearranging it. */
 export function Hub() {
@@ -14,6 +15,7 @@ export function Hub() {
   const commit = useLayoutStore((s) => s.commit)
   const ensureLoaded = useLayoutStore((s) => s.ensureLoaded)
   const theme = resolveTheme(useLayoutStore((s) => s.theme))
+  const pageName = useLayoutStore((s) => s.pages.find((p) => p.id === s.pageId)?.name)
   // Normal use stays free of handles and outlines, so nothing gets dragged by accident.
   const [editing, setEditing] = useState(false)
 
@@ -25,10 +27,22 @@ export function Hub() {
   // page, including the body's paper background outside the React tree.
   useEffect(() => {
     document.documentElement.dataset.theme = theme
+    try {
+      localStorage.setItem(THEME_CACHE_KEY, theme)
+    } catch {
+      // Only a speed-up for the next load; fine to skip.
+    }
     return () => {
       delete document.documentElement.dataset.theme
     }
   }, [theme])
+
+  // The browser tab names the open page: "School · Planner Hub".
+  useEffect(() => {
+    document.title = pageName ? `${pageName} · Planner Hub` : 'Planner Hub'
+  }, [pageName])
+
+  useQuickAddShortcut()
 
   return (
     <>

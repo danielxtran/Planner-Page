@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { onReset } from '../../state/resetRegistry'
 import { useErrorStore } from '../../state/errorStore'
 import { useUndoStore } from '../../state/undoStore'
 import {
@@ -83,3 +84,5 @@ export const useJournalStore = create<JournalState>()((set, get) => {
     },
   }
 })
+
+onReset(() => useJournalStore.setState(initialJournalState))

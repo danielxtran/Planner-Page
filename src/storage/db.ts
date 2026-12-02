@@ -4,6 +4,7 @@ import type { Category } from './categories'
 import type { StoredImage } from './images'
 import type { JournalEntry } from './journal'
 import type { StickyBoard, StickyNote } from './stickies'
+import type { Tag } from './tags'
 import type { Note } from './notes'
 import type { Page } from './pages'
 import type { Task } from './tasks'
@@ -20,6 +21,7 @@ export const db = new Dexie('planner-hub') as Dexie & {
   stickyBoards: EntityTable<StickyBoard, 'id'>
   stickyNotes: EntityTable<StickyNote, 'id'>
   journalEntries: EntityTable<JournalEntry, 'id'>
+  tags: EntityTable<Tag, 'id'>
 }
 
 // Schema strings list the primary key first, then indexed fields only.
@@ -100,3 +102,20 @@ db.version(7).stores({
 db.version(8).stores({
   journalEntries: 'id, userId, &[userId+date]',
 })
+
+// v9 (milestone 8): custom tags. Tasks gain `tagIds`, indexed with `*` (a
+// "multi-entry" index: a task is listed under each of its tags), so finding
+// every task with a tag, e.g. to delete that tag, is one quick lookup.
+db.version(9)
+  .stores({
+    tasks: 'id, userId, createdAt, categoryId, *tagIds',
+    tags: 'id, userId, createdAt',
+  })
+  .upgrade((tx) =>
+    tx
+      .table('tasks')
+      .toCollection()
+      .modify((task) => {
+        task.tagIds ??= []
+      }),
+  )

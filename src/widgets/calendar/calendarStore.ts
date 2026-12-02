@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { onReset } from '../../state/resetRegistry'
 import { messageOf, useErrorStore } from '../../state/errorStore'
 import { useUndoStore } from '../../state/undoStore'
 import {
@@ -245,3 +246,5 @@ export const useCalendarStore = create<CalendarData & CalendarActions>()((set, g
     },
   }
 })
+
+onReset(() => useCalendarStore.setState(initialCalendarState))
